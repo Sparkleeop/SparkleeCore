@@ -132,7 +132,20 @@ public final class TextService {
             }
             return Component.text("[missing message: " + moduleId + "." + key + "]").color(NamedTextColor.RED);
         }
+        return renderTemplate(template, player, pairs, "message '" + moduleId + "." + key + "'");
+    }
 
+    /**
+     * Renders a custom template (MiniMessage, legacy codes and {@code &#RRGGBB}
+     * hex) with the same placeholder and PlaceholderAPI handling as message
+     * keys. Placeholder values are inserted as plain text, never as markup.
+     */
+    public Component renderTemplate(String template, Player player, String... placeholders) {
+        Objects.requireNonNull(template, "template");
+        return renderTemplate(template, player, validate(placeholders), "template");
+    }
+
+    private Component renderTemplate(String template, Player player, String[] pairs, String what) {
         TagResolver.Builder resolvers = TagResolver.builder();
         String formatted = template;
         for (int i = 0; i < pairs.length; i += 2) {
@@ -151,7 +164,7 @@ public final class TextService {
                     formatted = expanded;
                 }
             } catch (RuntimeException ex) {
-                logger.log(Level.WARNING, "placeholder expansion failed for message '" + moduleId + "." + key + "'", ex);
+                logger.log(Level.WARNING, "placeholder expansion failed for " + what, ex);
             }
         }
 
@@ -160,7 +173,7 @@ public final class TextService {
         try {
             return miniMessage.deserialize(miniMessageText, resolver);
         } catch (RuntimeException ex) {
-            logger.warning("message '" + moduleId + "." + key + "' has invalid formatting: " + ex.getMessage());
+            logger.warning(what + " has invalid formatting: " + ex.getMessage());
             try {
                 return Component.text(miniMessage.stripTags(miniMessageText, resolver));
             } catch (RuntimeException ignored) {

@@ -64,4 +64,25 @@ public final class Messages {
         Objects.requireNonNull(receiver, "receiver");
         receiver.sendMessage(get(receiver, key, placeholders));
     }
+
+    /**
+     * Renders a custom template (for example a configurable broadcast format)
+     * with the same formatting rules as message keys. Values are plain text.
+     */
+    public Component renderTemplate(String template, String... placeholders) {
+        return service.renderTemplate(template, null, placeholders);
+    }
+
+    /** Renders a custom template, expanding PlaceholderAPI placeholders for a player receiver. */
+    public Component renderTemplate(CommandSender receiver, String template, String... placeholders) {
+        Objects.requireNonNull(receiver, "receiver");
+        Player player = receiver instanceof Player p ? p : null;
+        return service.renderTemplate(template, player, placeholders);
+    }
+
+    /** Renders a custom template and sends it to {@code receiver}. */
+    public void sendTemplate(CommandSender receiver, String template, String... placeholders) {
+        Objects.requireNonNull(receiver, "receiver");
+        receiver.sendMessage(renderTemplate(receiver, template, placeholders));
+    }
 }

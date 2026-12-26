@@ -68,6 +68,11 @@ commands:
     description: Cancel your outgoing teleport request.
     usage: /tpcancel [player]
     permission: sparklee.tpa.use
+  broadcast:
+    description: Broadcast a message to every online player.
+    usage: /broadcast <message>
+    aliases: [bc]
+    permission: sparklee.broadcast.use
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -84,3 +89,6 @@ permissions:
   sparklee.tpa.use:
     description: Allows using /tpa, /tpahere, /tpaccept, /tpdeny and /tpcancel.
     default: true
+  sparklee.broadcast.use:
+    description: Allows using /broadcast (alias /bc).
+    default: op

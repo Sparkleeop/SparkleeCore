@@ -164,6 +164,25 @@ class TextServiceTest {
     }
 
     @Test
+    void rendersCustomTemplatesWithFormattingPlaceholdersAndHook() {
+        PlaceholderHook hook = (player, text) -> text.replace("%server_online%", "7 &lplayers");
+        Messages messages = service("en", hook).bundle("texttest");
+
+        Component broadcast = messages.renderTemplate("&6[Broadcast] &f<message>", "message", "Hi <red>there");
+        assertEquals("[Broadcast] Hi <red>there", plain(broadcast));
+        assertTrue(hasColor(broadcast, NamedTextColor.GOLD));
+        assertEquals("[Broadcast] ok", plain(messages.renderTemplate("&6[Broadcast] &f%message%", "message", "ok")));
+
+        Component expanded = messages.renderTemplate(proxyPlayer(), "&a<player>: %server_online%", "player", "Steve");
+        assertEquals("Steve: 7 players", plain(expanded));
+        assertTrue(hasColor(expanded, NamedTextColor.GREEN));
+        assertTrue(hasDecoration(expanded, TextDecoration.BOLD));
+
+        assertThrows(IllegalArgumentException.class, () -> messages.renderTemplate("<message>", "bad name", "x"));
+        assertThrows(NullPointerException.class, () -> messages.renderTemplate(null));
+    }
+
+    @Test
     void rejectsBadPlaceholderArguments() {
         Messages messages = service("en", null).bundle("texttest");
         assertThrows(IllegalArgumentException.class, () -> messages.get("welcome", "player"));

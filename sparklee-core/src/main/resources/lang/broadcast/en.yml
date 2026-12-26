@@ -1,0 +1,3 @@
+no-permission: "&cYou do not have permission to broadcast."
+usage: "&cUsage: /broadcast <message>"
+sent: "&aBroadcast sent to <count> player(s)."
