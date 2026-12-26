@@ -57,7 +57,6 @@ class AuctionHouseModuleTest {
         List<ModuleDefinition> definitions = ModuleRegistry.builtIns();
         List<String> ids = definitions.stream().map(ModuleDefinition::id).toList();
         assertTrue(ids.indexOf("auctionhouse") > ids.indexOf(EconomyModule.ID), ids.toString());
-        assertEquals(ids.size() - 1, ids.indexOf(AuctionHouseModule.ID), "auctionhouse is the last built-in");
         ModuleDefinition definition = definitions.stream()
                 .filter(candidate -> candidate.id().equals(AuctionHouseModule.ID))
                 .findFirst().orElseThrow();

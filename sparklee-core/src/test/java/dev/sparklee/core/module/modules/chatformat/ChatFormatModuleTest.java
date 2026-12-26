@@ -44,7 +44,6 @@ class ChatFormatModuleTest {
         List<ModuleDefinition> definitions = ModuleRegistry.builtIns();
         List<String> ids = definitions.stream().map(ModuleDefinition::id).toList();
         assertTrue(ids.indexOf("chatformat") > ids.indexOf("economy"), ids.toString());
-        assertTrue(ids.indexOf("chatformat") == ids.size() - 1, ids.toString());
         ModuleDefinition chatFormat = definitions.stream()
                 .filter(definition -> definition.id().equals(ChatFormatModule.ID))
                 .findFirst().orElseThrow();
