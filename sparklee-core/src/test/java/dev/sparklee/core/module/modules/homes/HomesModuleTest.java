@@ -30,7 +30,8 @@ class HomesModuleTest {
 
     private ModuleManager manager(Path featuresDir, TestScheduler scheduler) {
         return new ModuleManager(
-                LOGGER, scheduler, PlatformType.PAPER, featuresDir, "0.1.0", ModuleRegistry.builtIns());
+                LOGGER, scheduler, PlatformType.PAPER, featuresDir, "0.1.0",
+                List.of(new ModuleDefinition(HomesModule.ID, HomesModule::new)));
     }
 
     private static ExtensionStatus homesStatus(ModuleManager manager) {
