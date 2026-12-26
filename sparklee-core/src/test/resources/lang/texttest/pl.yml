@@ -1,0 +1,6 @@
+welcome: "&aWitaj, <player>!"
+legacy: "&6Złoto &l pogrubienie &r zwykłe"
+hex: "&#12AB34Kolor hex"
+mini: "<gradient:red:blue>Ozdoba</gradient> <player>"
+papi: "Online: %server_online% &adobrze"
+number: 42

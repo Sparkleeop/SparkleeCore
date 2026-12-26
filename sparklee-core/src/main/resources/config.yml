@@ -1,0 +1,20 @@
+# SparkleeCore main configuration.
+
+# Language for plugin messages. Each module keeps translations in
+# plugins/SparkleeCore/lang/<module>/<locale>.yml (for example lang/homes/en.yml).
+# English (en) is the fallback when a key is missing in the chosen language.
+language: en
+
+database:
+  # sqlite (default), mysql or mariadb. Queries always run asynchronously.
+  type: sqlite
+  sqlite:
+    file: sparklee.db
+  # Connection settings used by both mysql and mariadb.
+  mysql:
+    host: 127.0.0.1
+    port: 3306
+    database: sparklee
+    username: sparklee
+    password: ""
+    table-prefix: "sparklee_"

@@ -1,0 +1,9 @@
+welcome: "&aWelcome, <player>!"
+legacy: "&6Gold &l bold &r plain"
+hex: "&#12AB34Hex colour"
+mini: "<gradient:red:blue>Fancy</gradient> <player>"
+nested:
+  key: "Nested value for %player%"
+papi: "Online: %server_online% &aok"
+only_en: "English only"
+number: 42
