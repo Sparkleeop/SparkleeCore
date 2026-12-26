@@ -1,0 +1,7 @@
+.gradle/
+build/
+jdks/
+run/
+paper-data/
+folia-data/
+*.log

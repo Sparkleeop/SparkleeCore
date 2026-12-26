@@ -1,0 +1,15 @@
+name: SparkleeCore
+main: dev.sparklee.core.SparkleeCorePlugin
+version: ${version}
+description: SparkleeCore - one jar for Paper and Folia, with jar extensions.
+api-version: '26.1'
+folia-supported: true
+commands:
+  sparklee:
+    description: Show SparkleeCore status (platform, versions, extensions).
+    usage: /sparklee status
+    permission: sparklee.status
+permissions:
+  sparklee.status:
+    description: Allows viewing SparkleeCore status.
+    default: op
