@@ -1,4 +1,4 @@
-package dev.sparklee.core.module.modules.homes;
+package dev.sparklee.core.testsupport;
 
 import dev.sparklee.api.PlatformType;
 import dev.sparklee.api.scheduler.SparkleeScheduler;
@@ -8,16 +8,20 @@ import java.util.concurrent.TimeUnit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 
-/** Minimal scheduler double: async tasks run on the given executor, everything else is unused. */
-final class TestScheduler implements SparkleeScheduler {
+/**
+ * Minimal scheduler double for unit tests: async work runs on the given
+ * executor (inline by default) and entity/global/location tasks run inline.
+ * Scheduled delayed tasks are not supported.
+ */
+public final class TestScheduler implements SparkleeScheduler {
 
     private final Executor executor;
 
-    TestScheduler() {
+    public TestScheduler() {
         this(Runnable::run);
     }
 
-    TestScheduler(Executor executor) {
+    public TestScheduler(Executor executor) {
         this.executor = executor;
     }
 
@@ -28,7 +32,7 @@ final class TestScheduler implements SparkleeScheduler {
 
     @Override
     public void executeGlobal(Runnable task) {
-        throw new UnsupportedOperationException();
+        task.run();
     }
 
     @Override
@@ -38,7 +42,7 @@ final class TestScheduler implements SparkleeScheduler {
 
     @Override
     public void executeAtLocation(Location location, Runnable task) {
-        throw new UnsupportedOperationException();
+        task.run();
     }
 
     @Override
