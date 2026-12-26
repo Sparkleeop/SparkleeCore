@@ -1,0 +1,22 @@
+no-permission: "&cYou do not have permission to use this command."
+player-only: "&cOnly players can use this command."
+error: "&cSomething went wrong with the economy. Please try again in a moment."
+invalid-player: "&cPlayer <player> is not online."
+invalid-amount: "&cEnter a valid amount greater than zero."
+invalid-balance: "&cEnter a valid balance amount (zero or more)."
+balance:
+  usage: "&cUsage: /balance [player]"
+  self: "&aBalance: &f<amount>"
+  other: "&a<player>'s balance: &f<amount>"
+pay:
+  usage: "&cUsage: /pay <player> <amount>"
+  self: "&cYou cannot pay yourself."
+  sent: "&aPaid <player> <amount>."
+  received: "&a<player> paid you <amount>."
+  insufficient: "&cYou do not have enough money to pay <player> <amount>."
+eco:
+  usage: "&cUsage: /eco <give|take|set> <player> <amount>"
+  given: "&aGave <amount> to <player>."
+  taken: "&aTook <amount> from <player>."
+  set: "&aSet <player>'s balance to <amount>."
+  failed: "&cCould not update <player>'s balance."

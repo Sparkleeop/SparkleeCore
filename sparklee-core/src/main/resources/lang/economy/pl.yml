@@ -1,0 +1,22 @@
+no-permission: "&cNie masz uprawnień do używania tej komendy."
+player-only: "&cTej komendy mogą używać tylko gracze."
+error: "&cCoś poszło nie tak z ekonomią. Spróbuj ponownie za chwilę."
+invalid-player: "&cGracz <player> nie jest online."
+invalid-amount: "&cPodaj poprawną kwotę większą od zera."
+invalid-balance: "&cPodaj poprawną kwotę salda (zero lub więcej)."
+balance:
+  usage: "&cUżycie: /balance [gracz]"
+  self: "&aSaldo: &f<amount>"
+  other: "&aSaldo gracza <player>: &f<amount>"
+pay:
+  usage: "&cUżycie: /pay <gracz> <kwota>"
+  self: "&cNie możesz zapłacić samemu sobie."
+  sent: "&aZapłacono <player> <amount>."
+  received: "&a<player> zapłacił Ci <amount>."
+  insufficient: "&cNie masz wystarczająco pieniędzy, aby zapłacić <player> <amount>."
+eco:
+  usage: "&cUżycie: /eco <give|take|set> <gracz> <kwota>"
+  given: "&aDodano <amount> dla <player>."
+  taken: "&aZabrano <amount> od <player>."
+  set: "&aUstawiono saldo gracza <player> na <amount>."
+  failed: "&cNie udało się zmienić salda gracza <player>."

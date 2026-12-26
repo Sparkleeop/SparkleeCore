@@ -4,9 +4,11 @@ version: ${version}
 description: SparkleeCore - one jar for Paper and Folia, with jar extensions.
 api-version: '26.1'
 folia-supported: true
-# Optional: message placeholders are expanded when PlaceholderAPI is installed.
+# Optional: message placeholders are expanded when PlaceholderAPI is installed;
+# Vault (Paper) or VaultUnlocked (Folia, also named Vault) can provide the economy.
 softdepend:
   - PlaceholderAPI
+  - Vault
 # JDBC drivers loaded into the plugin classloader at startup (Maven Central).
 libraries:
   - org.xerial:sqlite-jdbc:3.55.0.0
@@ -86,6 +88,19 @@ commands:
     description: Set the server spawn point at your current location.
     usage: /setspawn
     permission: sparklee.spawn.admin
+  balance:
+    description: Show your or another online player's money balance.
+    usage: /balance [player]
+    aliases: [bal, money]
+    permission: sparklee.economy.use
+  pay:
+    description: Pay another online player.
+    usage: /pay <player> <amount>
+    permission: sparklee.economy.use
+  eco:
+    description: Manage player balances (give, take, set).
+    usage: /eco <give|take|set> <player> <amount>
+    permission: sparklee.economy.admin
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -113,4 +128,10 @@ permissions:
     default: true
   sparklee.spawn.admin:
     description: Allows using /setspawn.
+    default: op
+  sparklee.economy.use:
+    description: Allows using /balance (aliases /bal, /money) and /pay.
+    default: true
+  sparklee.economy.admin:
+    description: Allows using /eco.
     default: op

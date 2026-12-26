@@ -1,6 +1,7 @@
 package dev.sparklee.core.module;
 
 import dev.sparklee.core.module.modules.broadcast.BroadcastModule;
+import dev.sparklee.core.module.modules.economy.EconomyModule;
 import dev.sparklee.core.module.modules.homes.HomesModule;
 import dev.sparklee.core.module.modules.lagclearer.LagClearerModule;
 import dev.sparklee.core.module.modules.spawn.SpawnModule;
@@ -28,6 +29,7 @@ public final class ModuleRegistry {
                 new ModuleDefinition(TpaModule.ID, TpaModule::new),
                 new ModuleDefinition(BroadcastModule.ID, BroadcastModule::new),
                 new ModuleDefinition(LagClearerModule.ID, LagClearerModule::new),
-                new ModuleDefinition(SpawnModule.ID, SpawnModule::new));
+                new ModuleDefinition(SpawnModule.ID, SpawnModule::new),
+                new ModuleDefinition(EconomyModule.ID, EconomyModule::new));
     }
 }
