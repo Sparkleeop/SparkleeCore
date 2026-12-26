@@ -7,6 +7,9 @@ val paperApiVersion = providers.gradleProperty("paperApiVersion").get()
 dependencies {
     implementation(project(":sparklee-api"))
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
+    // Tests need YamlConfiguration (and the scheduler return types in test
+    // doubles) at runtime; the server still provides Paper API in production.
+    testImplementation("io.papermc.paper:paper-api:$paperApiVersion")
 }
 
 // One jar for Paper and Folia: ship the sparklee-api classes inside the core

@@ -1,0 +1,22 @@
+package dev.sparklee.core.module;
+
+import java.util.List;
+
+/**
+ * Single declaration point for built-in modules.
+ *
+ * <p>Built-in modules ship inside the SparkleeCore jar and are enabled only
+ * when their {@code features/<id>.yml} allows it. Add new modules to the
+ * list below, in the order they should enable; they disable in reverse.
+ * The list is empty in slice 1 - no built-in features yet.
+ */
+public final class ModuleRegistry {
+
+    private ModuleRegistry() {
+    }
+
+    /** Built-in module definitions in enable order. */
+    public static List<ModuleDefinition> builtIns() {
+        return List.of();
+    }
+}

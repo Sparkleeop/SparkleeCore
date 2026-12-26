@@ -96,16 +96,14 @@ public final class ExtensionManager {
                 Loaded failed = new Loaded(jar, manifest);
                 failed.fail("duplicate extension id '" + manifest.id() + "' (also in "
                         + jarById.get(manifest.id()).getFileName() + ")");
-                register(failed);
-                logFailure(failed);
+                registerJarFailure(failed);
                 continue;
             }
             if (!SparkleeApi.isCompatible(manifest.apiVersion())) {
                 Loaded failed = new Loaded(jar, manifest);
                 failed.fail("needs Sparklee API " + manifest.apiVersion()
                         + ", this core provides " + SparkleeApi.VERSION);
-                register(failed);
-                logFailure(failed);
+                registerJarFailure(failed);
                 continue;
             }
             jarById.put(manifest.id(), jar);
@@ -233,7 +231,16 @@ public final class ExtensionManager {
     private void failJar(Path jar, String reason) {
         Loaded failed = new Loaded(jar, null);
         failed.fail(reason != null ? reason : "unreadable jar");
-        register(failed);
+        registerJarFailure(failed);
+    }
+
+    /**
+     * For jars rejected before they can load (missing manifest, duplicate id,
+     * incompatible API): keyed by jar file name so a valid jar with the same
+     * manifest id still keeps the plain id in {@code /sparklee status}.
+     */
+    private void registerJarFailure(Loaded failed) {
+        loadedById.put(failed.jar.getFileName().toString(), failed);
         logFailure(failed);
     }
 
@@ -241,8 +248,8 @@ public final class ExtensionManager {
         String key = loaded.manifest != null
                 ? loaded.manifest.id()
                 : loaded.jar.getFileName().toString();
-        // Duplicate ids are registered under id + jar name so the status
-        // list keeps both entries instead of overwriting the first one.
+        // Defensive only: manifest ids cannot collide with jar file names
+        // (ids contain no dot). Keeps both entries if that ever changes.
         if (loadedById.containsKey(key)) {
             key = key + " (" + loaded.jar.getFileName() + ")";
         }

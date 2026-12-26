@@ -31,7 +31,7 @@ one automatically when none is installed.
    (the folder is created on first start; the probe jar goes here).
 3. Start the server - the same jars work on Paper and on Folia.
 4. Run `/sparklee status` (console or in game) for platform, Minecraft and
-   Java versions, and every extension's state.
+   Java versions, every extension's state and every built-in feature's state.
 
 ## Writing an extension
 
@@ -66,8 +66,91 @@ Threading rule of thumb: touch server-wide state in global tasks, a location
 in its region task, an entity in its entity task, and blocking work (files,
 databases) in async tasks. See `SparkleeScheduler` in `sparklee-api`.
 
+## Built-in module seam
+
+First-party features (homes, warps, tpa, ...) will ship inside the
+`SparkleeCore` jar as built-in modules. The seam lives in
+`dev.sparklee.core.module`; the list is empty in slice 1. Modules follow the
+same lifecycle as jar extensions (`onLoad`, then `onEnable` in declaration
+order; `onDisable` in reverse), without classloader isolation.
+
+Each module has a toggle file `plugins/SparkleeCore/features/<id>.yml`:
+
+```yaml
+# Set enabled to false to turn this feature off.
+enabled: true
+```
+
+- `enabled` is a top-level boolean owned by the core. Missing file or missing
+  key defaults to `true`; a missing file is created with `enabled: true` on
+  first enable.
+- Any other key in that file belongs to the module.
+- Module data lives in `plugins/SparkleeCore/features/<id>/` (the context's
+  `dataFolder()`), created when the module enables.
+- `enabled: false` leaves the module out of `/sparklee status` as `DISABLED`
+  without creating it. Invalid YAML or a non-boolean `enabled` fails only
+  that module (`FAILED` with the reason). A module that throws in
+  `onLoad`/`onEnable` fails only itself; later modules still enable.
+
+Public signatures:
+
+```java
+public interface SparkleeModule {
+    default void onLoad(ModuleContext context) {}
+    default void onEnable(ModuleContext context) {}
+    default void onDisable(ModuleContext context) {}
+}
+
+public interface ModuleContext extends SparkleeContext {
+    Path configFile();          // plugins/SparkleeCore/features/<id>.yml
+    <T> T service(Class<T> type); // shared core service, or null when absent
+    // inherited from SparkleeContext: scheduler(), platform(), logger(),
+    // dataFolder(), apiVersion()
+}
+
+public record ModuleDefinition(String id, Supplier<? extends SparkleeModule> factory) {}
+
+public record FeatureConfig(Path file, boolean enabled) {
+    public static FeatureConfig loadOrCreate(Path featuresDir, String id) throws IOException;
+}
+
+public final class ModuleManager {
+    public ModuleManager(Logger logger, SparkleeScheduler scheduler, PlatformType platform,
+                         Path featuresDir, String coreVersion, List<ModuleDefinition> definitions);
+    public synchronized void registerService(Class<?> type, Object instance);
+    public <T> T service(Class<T> type);
+    public synchronized void enableAll();
+    public synchronized void disableAll();
+    public synchronized List<ExtensionStatus> status();
+    public synchronized long enabledCount();
+    public synchronized long disabledCount();
+    public synchronized long failedCount();
+}
+
+public final class ModuleRegistry {
+    public static List<ModuleDefinition> builtIns(); // add built-in modules here
+}
+```
+
+Shared services (for example the text and database services) are created by
+the plugin and handed to modules through the manager; the seam does not know
+about them:
+
+```java
+modules.registerService(TextService.class, textService);
+modules.registerService(DatabaseService.class, databaseService);
+modules.enableAll();
+```
+
+`registerService` is called before `enableAll()`. It rejects a wrong instance
+type (`IllegalArgumentException`) and a second registration for the same type
+(`IllegalStateException`). Modules fetch services with
+`context.service(TextService.class)`, which returns `null` when absent, and
+may call it from scheduler tasks.
+
 ## Slice 1 scope
 
-Walking skeleton only: platform detection, scheduler facade, jar extension
-loader, probe extension, `/sparklee status`. No economy / auction house /
-PlaceholderAPI / Vault adapters and no NMS in this slice.
+Walking skeleton plus the built-in module seam: platform detection, scheduler
+facade, jar extension loader, probe extension, `/sparklee status`. No built-in
+module implementations, economy / auction house / PlaceholderAPI / Vault
+adapters, text or database services, and no NMS in this slice.

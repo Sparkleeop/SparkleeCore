@@ -6,6 +6,7 @@ import dev.sparklee.api.scheduler.SparkleeScheduler;
 import dev.sparklee.core.extension.ExtensionManager;
 import dev.sparklee.core.extension.ExtensionState;
 import dev.sparklee.core.extension.ExtensionStatus;
+import dev.sparklee.core.module.ModuleManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -16,7 +17,7 @@ import org.bukkit.command.CommandSender;
 
 /**
  * {@code /sparklee status} - platform, Minecraft and Java versions, API
- * version and every extension's state.
+ * version, every extension's state and every built-in feature's state.
  *
  * <p>The handler only reads immutable facts and takes a synchronized
  * snapshot of extension states, so it is safe on whichever thread delivers
@@ -27,10 +28,12 @@ public final class SparkleeCommand implements CommandExecutor {
 
     private final PlatformType platform;
     private final ExtensionManager extensions;
+    private final ModuleManager modules;
 
-    public SparkleeCommand(SparkleeScheduler scheduler, ExtensionManager extensions) {
+    public SparkleeCommand(SparkleeScheduler scheduler, ExtensionManager extensions, ModuleManager modules) {
         this.platform = Objects.requireNonNull(scheduler, "scheduler").platform();
         this.extensions = Objects.requireNonNull(extensions, "extensions");
+        this.modules = Objects.requireNonNull(modules, "modules");
     }
 
     @Override
@@ -66,6 +69,19 @@ public final class SparkleeCommand implements CommandExecutor {
         long enabled = statuses.stream().filter(s -> s.state() == ExtensionState.ENABLED).count();
         long failed = statuses.stream().filter(s -> s.state() == ExtensionState.FAILED).count();
         lines.add("§fExtensions: §e" + enabled + " enabled§7, " + failed + " failed");
+        appendRows(lines, statuses);
+
+        List<ExtensionStatus> features = modules.status();
+        long featuresEnabled = features.stream().filter(s -> s.state() == ExtensionState.ENABLED).count();
+        long featuresDisabled = features.stream().filter(s -> s.state() == ExtensionState.DISABLED).count();
+        long featuresFailed = features.stream().filter(s -> s.state() == ExtensionState.FAILED).count();
+        lines.add("§fFeatures: §e" + featuresEnabled + " enabled§7, "
+                + featuresDisabled + " disabled§7, " + featuresFailed + " failed");
+        appendRows(lines, features);
+        return lines;
+    }
+
+    private static void appendRows(List<String> lines, List<ExtensionStatus> statuses) {
         for (ExtensionStatus status : statuses) {
             StringBuilder line = new StringBuilder(" §7- §f")
                     .append(status.id())
@@ -76,6 +92,5 @@ public final class SparkleeCommand implements CommandExecutor {
             }
             lines.add(line.toString());
         }
-        return lines;
     }
 }

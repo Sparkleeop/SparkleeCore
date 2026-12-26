@@ -74,10 +74,13 @@ public final class FoliaSchedulerFacade implements SparkleeScheduler {
     public boolean executeForEntity(Entity entity, Runnable task) {
         Objects.requireNonNull(entity, "entity");
         Objects.requireNonNull(task, "task");
+        // Capture the type now: the retirement callback runs later and must
+        // not depend on reading a removed entity.
+        String entityType = String.valueOf(entity.getType());
         return entity.getScheduler().execute(
                 owner,
                 task,
-                () -> logger.warning("entity task dropped, entity already removed: " + entity.getType()),
+                () -> logger.warning("entity task dropped, entity already removed: " + entityType),
                 1L);
     }
 

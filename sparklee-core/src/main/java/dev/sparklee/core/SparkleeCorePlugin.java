@@ -4,6 +4,8 @@ import dev.sparklee.api.PlatformType;
 import dev.sparklee.api.scheduler.SparkleeScheduler;
 import dev.sparklee.core.command.SparkleeCommand;
 import dev.sparklee.core.extension.ExtensionManager;
+import dev.sparklee.core.module.ModuleManager;
+import dev.sparklee.core.module.ModuleRegistry;
 import dev.sparklee.core.platform.PlatformDetector;
 import dev.sparklee.core.scheduler.FoliaSchedulerFacade;
 import java.nio.file.Path;
@@ -21,6 +23,7 @@ public final class SparkleeCorePlugin extends JavaPlugin {
     private PlatformType platform;
     private SparkleeScheduler scheduler;
     private ExtensionManager extensions;
+    private ModuleManager modules;
 
     @Override
     public void onEnable() {
@@ -37,9 +40,24 @@ public final class SparkleeCorePlugin extends JavaPlugin {
             getLogger().log(Level.SEVERE, "extension loading failed unexpectedly; SparkleeCore stays up", ex);
         }
 
+        modules = new ModuleManager(
+                getLogger(),
+                scheduler,
+                platform,
+                getDataFolder().toPath().resolve("features"),
+                getPluginMeta().getVersion(),
+                ModuleRegistry.builtIns());
+        // Built-in modules are optional too: a failure here must never keep
+        // the server from starting.
+        try {
+            modules.enableAll();
+        } catch (Throwable ex) {
+            getLogger().log(Level.SEVERE, "feature loading failed unexpectedly; SparkleeCore stays up", ex);
+        }
+
         var command = getCommand("sparklee");
         if (command != null) {
-            command.setExecutor(new SparkleeCommand(scheduler, extensions));
+            command.setExecutor(new SparkleeCommand(scheduler, extensions, modules));
         } else {
             getLogger().warning("command 'sparklee' is not defined in plugin.yml");
         }
@@ -48,11 +66,23 @@ public final class SparkleeCorePlugin extends JavaPlugin {
                 + " java=" + System.getProperty("java.version", "unknown")
                 + " minecraft=" + minecraftVersion()
                 + " extensions enabled=" + extensions.enabledCount()
-                + " failed=" + extensions.failedCount());
+                + " failed=" + extensions.failedCount()
+                + " features enabled=" + modules.enabledCount()
+                + " disabled=" + modules.disabledCount()
+                + " failed=" + modules.failedCount());
     }
 
     @Override
     public void onDisable() {
+        // Built-in modules enable after jar extensions, so they disable
+        // first (reverse order).
+        if (modules != null) {
+            try {
+                modules.disableAll();
+            } catch (Throwable ex) {
+                getLogger().log(Level.WARNING, "failed to disable features cleanly", ex);
+            }
+        }
         if (extensions != null) {
             try {
                 extensions.disableAll();
@@ -74,6 +104,10 @@ public final class SparkleeCorePlugin extends JavaPlugin {
 
     public ExtensionManager extensions() {
         return extensions;
+    }
+
+    public ModuleManager modules() {
+        return modules;
     }
 
     private static String minecraftVersion() {
