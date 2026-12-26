@@ -4,6 +4,13 @@ version: ${version}
 description: SparkleeCore - one jar for Paper and Folia, with jar extensions.
 api-version: '26.1'
 folia-supported: true
+# Optional: message placeholders are expanded when PlaceholderAPI is installed.
+softdepend:
+  - PlaceholderAPI
+# JDBC drivers loaded into the plugin classloader at startup (Maven Central).
+libraries:
+  - org.xerial:sqlite-jdbc:3.55.0.0
+  - org.mariadb.jdbc:mariadb-java-client:4.0.0
 commands:
   sparklee:
     description: Show SparkleeCore status (platform, versions, extensions).

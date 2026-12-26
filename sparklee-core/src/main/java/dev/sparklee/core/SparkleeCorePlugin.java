@@ -3,11 +3,14 @@ package dev.sparklee.core;
 import dev.sparklee.api.PlatformType;
 import dev.sparklee.api.scheduler.SparkleeScheduler;
 import dev.sparklee.core.command.SparkleeCommand;
+import dev.sparklee.core.database.DatabaseConfig;
+import dev.sparklee.core.database.DatabaseService;
 import dev.sparklee.core.extension.ExtensionManager;
 import dev.sparklee.core.module.ModuleManager;
 import dev.sparklee.core.module.ModuleRegistry;
 import dev.sparklee.core.platform.PlatformDetector;
 import dev.sparklee.core.scheduler.FoliaSchedulerFacade;
+import dev.sparklee.core.text.TextService;
 import java.nio.file.Path;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
@@ -24,6 +27,8 @@ public final class SparkleeCorePlugin extends JavaPlugin {
     private SparkleeScheduler scheduler;
     private ExtensionManager extensions;
     private ModuleManager modules;
+    private TextService textService;
+    private DatabaseService databaseService;
 
     @Override
     public void onEnable() {
@@ -47,6 +52,10 @@ public final class SparkleeCorePlugin extends JavaPlugin {
                 getDataFolder().toPath().resolve("features"),
                 getPluginMeta().getVersion(),
                 ModuleRegistry.builtIns());
+        // Shared services are created once and registered before modules enable;
+        // a broken service must never keep the server (or other modules) from starting.
+        registerServices();
+
         // Built-in modules are optional too: a failure here must never keep
         // the server from starting.
         try {
@@ -83,6 +92,13 @@ public final class SparkleeCorePlugin extends JavaPlugin {
                 getLogger().log(Level.WARNING, "failed to disable features cleanly", ex);
             }
         }
+        if (databaseService != null) {
+            try {
+                databaseService.close();
+            } catch (Throwable ex) {
+                getLogger().log(Level.WARNING, "failed to close the database service cleanly", ex);
+            }
+        }
         if (extensions != null) {
             try {
                 extensions.disableAll();
@@ -108,6 +124,45 @@ public final class SparkleeCorePlugin extends JavaPlugin {
 
     public ModuleManager modules() {
         return modules;
+    }
+
+    /**
+     * Creates the shared text and database services from {@code config.yml}
+     * and registers them with the module manager. Each service is isolated:
+     * if one cannot start, modules asking for it get {@code null} and fail
+     * on their own while the rest of the core keeps running.
+     */
+    private void registerServices() {
+        try {
+            saveDefaultConfig();
+            reloadConfig();
+        } catch (Throwable ex) {
+            getLogger().log(Level.SEVERE, "cannot load config.yml; using built-in defaults where possible", ex);
+        }
+
+        try {
+            textService = new TextService(
+                    getDataFolder().toPath(),
+                    getLogger(),
+                    getConfig().getString("language", TextService.DEFAULT_LOCALE));
+            textService.load();
+            modules.registerService(TextService.class, textService);
+        } catch (Throwable ex) {
+            textService = null;
+            getLogger().log(Level.SEVERE, "text service failed to start; modules needing messages will be disabled", ex);
+        }
+
+        try {
+            DatabaseConfig databaseConfig = DatabaseConfig.from(getConfig());
+            DatabaseService service = new DatabaseService(
+                    getDataFolder().toPath(), getLogger(), databaseConfig, scheduler);
+            service.start();
+            modules.registerService(DatabaseService.class, service);
+            databaseService = service;
+        } catch (Throwable ex) {
+            databaseService = null;
+            getLogger().log(Level.SEVERE, "database service failed to start; modules needing storage will be disabled", ex);
+        }
     }
 
     private static String minecraftVersion() {
