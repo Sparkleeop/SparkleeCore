@@ -148,6 +148,13 @@ type (`IllegalArgumentException`) and a second registration for the same type
 `context.service(TextService.class)`, which returns `null` when absent, and
 may call it from scheduler tasks.
 
+## Built-in modules
+
+- `auctionhouse` (`/ah`, `/auctionhouse`): direct-buyout listings held in the
+  shared database, with fees, expiry item claims, queued payouts and a
+  paginated GUI. Needs the `economy` module enabled; settings live in
+  `features/auctionhouse.yml`.
+
 ## Slice 1 scope
 
 Walking skeleton plus the built-in module seam: platform detection, scheduler

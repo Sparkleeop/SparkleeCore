@@ -8,6 +8,7 @@ import dev.sparklee.core.database.DatabaseService;
 import dev.sparklee.core.extension.ExtensionManager;
 import dev.sparklee.core.module.ModuleManager;
 import dev.sparklee.core.module.ModuleRegistry;
+import dev.sparklee.core.module.modules.economy.EconomyService;
 import dev.sparklee.core.platform.PlatformDetector;
 import dev.sparklee.core.scheduler.FoliaSchedulerFacade;
 import dev.sparklee.core.text.TextService;
@@ -133,6 +134,9 @@ public final class SparkleeCorePlugin extends JavaPlugin {
      * on their own while the rest of the core keeps running.
      */
     private void registerServices() {
+        // Economy publishes its active provider here once it enables; modules
+        // enabling after economy (such as auctionhouse) fetch this service.
+        modules.registerService(EconomyService.class, new EconomyService());
         try {
             saveDefaultConfig();
             reloadConfig();

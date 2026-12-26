@@ -31,6 +31,7 @@ public final class EconomyModule implements SparkleeModule {
     private static final List<String> COMMANDS = List.of("balance", "pay", "eco");
 
     private EconomyCommands commands;
+    private MoneyProvider provider;
 
     @Override
     public void onEnable(ModuleContext context) {
@@ -76,6 +77,11 @@ public final class EconomyModule implements SparkleeModule {
         Messages messages = text.bundle(ID);
         commands = new EconomyCommands(provider, messages, context.scheduler(), context.logger());
         bindCommands();
+        this.provider = provider;
+        EconomyService service = context.service(EconomyService.class);
+        if (service != null) {
+            service.publish(provider);
+        }
         context.logger().info("economy enabled (provider " + provider.id() + ", " + provider.displayName() + ")");
     }
 
@@ -89,6 +95,11 @@ public final class EconomyModule implements SparkleeModule {
 
     @Override
     public void onDisable(ModuleContext context) {
+        EconomyService service = context.service(EconomyService.class);
+        if (service != null && provider != null) {
+            service.clear(provider);
+        }
+        provider = null;
         releaseCommands();
     }
 
