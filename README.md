@@ -148,6 +148,10 @@ type (`IllegalArgumentException`) and a second registration for the same type
 `context.service(TextService.class)`, which returns `null` when absent, and
 may call it from scheduler tasks.
 
+## Built-in modules
+
+- `chatformat` (`features/chatformat.yml`): formats player chat through Paper's `AsyncChatEvent` on Paper and Folia using the shared text service. Supports MiniMessage, legacy `&`/`§` codes, `&#RRGGBB` hex, optional PlaceholderAPI placeholders, an optional ordered `permission-formats` list, and `<player>`, `<display_name>`, `<world>`, `<message>`; the message itself is always inserted as plain text.
+
 ## Slice 1 scope
 
 Walking skeleton plus the built-in module seam: platform detection, scheduler
