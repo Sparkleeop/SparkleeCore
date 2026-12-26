@@ -1,0 +1,22 @@
+no-permission: "&cYou do not have permission to use this command."
+player-only: "&cOnly players can use this command."
+invalid-name: "&cWarp names may only use letters, digits, _ and - (1 to 24 characters)."
+error: "&cSomething went wrong while loading warps. Please try again in a moment."
+warp:
+  usage: "&cUsage: /warp <name>"
+  not-found: "&cThere is no warp named <warp>."
+  teleporting: "&7Teleporting to <warp>..."
+  teleported: "&aWelcome to <warp>."
+  teleport-failed: "&cCould not teleport to <warp>."
+  world-missing: "&cWarp <warp> is in world <world>, which is not loaded."
+setwarp:
+  usage: "&cUsage: /setwarp <name>"
+  saved: "&aWarp <warp> set."
+delwarp:
+  usage: "&cUsage: /delwarp <name>"
+  deleted: "&aWarp <warp> deleted."
+  not-found: "&cThere is no warp named <warp>."
+warps:
+  usage: "&cUsage: /warps"
+  empty: "&7There are no warps yet."
+  list: "&aWarps (<count>): &f<warps>"

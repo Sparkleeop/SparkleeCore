@@ -32,6 +32,22 @@ commands:
     description: List your saved homes.
     usage: /homes
     permission: sparklee.homes.use
+  warp:
+    description: Teleport to a server warp.
+    usage: /warp <name>
+    permission: sparklee.warps.use
+  warps:
+    description: List the server warps.
+    usage: /warps
+    permission: sparklee.warps.use
+  setwarp:
+    description: Create or move a server warp at your position.
+    usage: /setwarp <name>
+    permission: sparklee.warps.admin
+  delwarp:
+    description: Delete a server warp.
+    usage: /delwarp <name>
+    permission: sparklee.warps.admin
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -39,3 +55,9 @@ permissions:
   sparklee.homes.use:
     description: Allows using /home, /sethome, /delhome and /homes.
     default: true
+  sparklee.warps.use:
+    description: Allows using /warp and /warps.
+    default: true
+  sparklee.warps.admin:
+    description: Allows using /setwarp and /delwarp.
+    default: op

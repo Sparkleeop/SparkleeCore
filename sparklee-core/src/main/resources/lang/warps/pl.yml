@@ -1,0 +1,22 @@
+no-permission: "&cNie masz uprawnień do używania tej komendy."
+player-only: "&cTej komendy mogą używać tylko gracze."
+invalid-name: "&cNazwy warpów mogą zawierać tylko litery, cyfry, _ oraz - (od 1 do 24 znaków)."
+error: "&cNie udało się wczytać warpów. Spróbuj ponownie za chwilę."
+warp:
+  usage: "&cUżycie: /warp <nazwa>"
+  not-found: "&cNie ma warpa o nazwie <warp>."
+  teleporting: "&7Teleportacja do <warp>..."
+  teleported: "&aWitaj w <warp>."
+  teleport-failed: "&cNie udało się teleportować do <warp>."
+  world-missing: "&cWarp <warp> znajduje się w świecie <world>, który nie jest wczytany."
+setwarp:
+  usage: "&cUżycie: /setwarp <nazwa>"
+  saved: "&aUstawiono warpa <warp>."
+delwarp:
+  usage: "&cUżycie: /delwarp <nazwa>"
+  deleted: "&aUsunięto warpa <warp>."
+  not-found: "&cNie ma warpa o nazwie <warp>."
+warps:
+  usage: "&cUżycie: /warps"
+  empty: "&7Nie ma jeszcze żadnych warpów."
+  list: "&aWarpa (<count>): &f<warps>"

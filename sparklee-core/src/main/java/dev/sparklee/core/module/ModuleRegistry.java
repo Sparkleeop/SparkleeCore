@@ -1,6 +1,7 @@
 package dev.sparklee.core.module;
 
 import dev.sparklee.core.module.modules.homes.HomesModule;
+import dev.sparklee.core.module.modules.warps.WarpsModule;
 import java.util.List;
 
 /**
@@ -18,6 +19,7 @@ public final class ModuleRegistry {
     /** Built-in module definitions in enable order. */
     public static List<ModuleDefinition> builtIns() {
         return List.of(
-                new ModuleDefinition(HomesModule.ID, HomesModule::new));
+                new ModuleDefinition(HomesModule.ID, HomesModule::new),
+                new ModuleDefinition(WarpsModule.ID, WarpsModule::new));
     }
 }
