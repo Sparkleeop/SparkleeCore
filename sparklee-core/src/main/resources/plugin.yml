@@ -101,6 +101,11 @@ commands:
     description: Manage player balances (give, take, set).
     usage: /eco <give|take|set> <player> <amount>
     permission: sparklee.economy.admin
+  auctionhouse:
+    description: Open the auction house or manage your listings and claims.
+    usage: /ah [browse|sell <price>|claims|help]
+    aliases: [ah]
+    permission: sparklee.auctionhouse.use
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -135,3 +140,6 @@ permissions:
   sparklee.economy.admin:
     description: Allows using /eco.
     default: op
+  sparklee.auctionhouse.use:
+    description: Allows using /auctionhouse (alias /ah).
+    default: true

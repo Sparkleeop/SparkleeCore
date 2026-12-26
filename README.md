@@ -151,6 +151,10 @@ may call it from scheduler tasks.
 ## Built-in modules
 
 - `chatformat` (`features/chatformat.yml`): formats player chat through Paper's `AsyncChatEvent` on Paper and Folia using the shared text service. Supports MiniMessage, legacy `&`/`§` codes, `&#RRGGBB` hex, optional PlaceholderAPI placeholders, an optional ordered `permission-formats` list, and `<player>`, `<display_name>`, `<world>`, `<message>`; the message itself is always inserted as plain text.
+- `auctionhouse` (`/ah`, `/auctionhouse`): direct-buyout listings held in the
+  shared database, with fees, expiry item claims, queued payouts and a
+  paginated GUI. Needs the `economy` module enabled; settings live in
+  `features/auctionhouse.yml`.
 
 ## Slice 1 scope
 
