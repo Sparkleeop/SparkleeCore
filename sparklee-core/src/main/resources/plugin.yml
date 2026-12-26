@@ -78,6 +78,14 @@ commands:
     usage: /lagclear
     aliases: [lc]
     permission: sparklee.lagclearer.admin
+  spawn:
+    description: Teleport to the server spawn point.
+    usage: /spawn
+    permission: sparklee.spawn.use
+  setspawn:
+    description: Set the server spawn point at your current location.
+    usage: /setspawn
+    permission: sparklee.spawn.admin
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -99,4 +107,10 @@ permissions:
     default: op
   sparklee.lagclearer.admin:
     description: Allows using /lagclear (alias /lc).
+    default: op
+  sparklee.spawn.use:
+    description: Allows using /spawn.
+    default: true
+  sparklee.spawn.admin:
+    description: Allows using /setspawn.
     default: op

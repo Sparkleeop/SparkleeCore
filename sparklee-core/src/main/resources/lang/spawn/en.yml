@@ -1,0 +1,13 @@
+no-permission: "&cYou do not have permission to use this command."
+player-only: "&cOnly players can use this command."
+error: "&cSomething went wrong while loading the spawn point. Please try again in a moment."
+spawn:
+  usage: "&cUsage: /spawn"
+  not-set: "&cNo spawn has been set yet. An admin can set one with /setspawn."
+  teleporting: "&7Teleporting to spawn..."
+  teleported: "&aWelcome to spawn."
+  teleport-failed: "&cCould not teleport to spawn."
+  world-missing: "&cSpawn is in world <world>, which is not loaded."
+setspawn:
+  usage: "&cUsage: /setspawn"
+  saved: "&aSpawn set at your current location."

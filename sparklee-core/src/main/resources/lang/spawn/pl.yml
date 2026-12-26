@@ -1,0 +1,13 @@
+no-permission: "&cNie masz uprawnień do używania tej komendy."
+player-only: "&cTej komendy mogą używać tylko gracze."
+error: "&cCoś poszło nie tak podczas wczytywania punktu spawnu. Spróbuj ponownie za chwilę."
+spawn:
+  usage: "&cUżycie: /spawn"
+  not-set: "&cPunkt spawnu nie został jeszcze ustawiony. Administrator może go ustawić komendą /setspawn."
+  teleporting: "&7Teleportacja na spawn..."
+  teleported: "&aWitamy na spawnie."
+  teleport-failed: "&cNie udało się teleportować na spawn."
+  world-missing: "&cSpawn znajduje się w świecie <world>, który nie jest wczytany."
+setspawn:
+  usage: "&cUżycie: /setspawn"
+  saved: "&aUstawiono spawn w Twojej obecnej lokalizacji."
