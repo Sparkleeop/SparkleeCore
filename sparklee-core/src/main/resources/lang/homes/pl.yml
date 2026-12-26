@@ -1,0 +1,22 @@
+player-only: "&cTej komendy mogą używać tylko gracze."
+invalid-name: "&cNazwy domów mogą zawierać tylko litery, cyfry, _ oraz - (od 1 do 24 znaków)."
+error: "&cNie udało się wczytać Twoich domów. Spróbuj ponownie za chwilę."
+sethome:
+  usage: "&cUżycie: /sethome [nazwa]"
+  saved: "&aZapisano dom <home>."
+  limit: "&cMasz już maksymalnie <max> domów. Usuń jeden komendą /delhome."
+home:
+  usage: "&cUżycie: /home [nazwa]"
+  not-found: "&cNie masz domu o nazwie <home>. Zapisz go komendą /sethome."
+  teleporting: "&7Teleportacja do <home>..."
+  teleported: "&aWitaj w domu <home>."
+  teleport-failed: "&cNie udało się teleportować do <home>."
+  world-missing: "&cDom <home> jest w świecie <world>, który nie jest wczytany."
+delhome:
+  usage: "&cUżycie: /delhome <nazwa>"
+  deleted: "&aDom <home> został usunięty."
+  not-found: "&cNie masz domu o nazwie <home>."
+homes:
+  usage: "&cUżycie: /homes"
+  empty: "&7Nie masz jeszcze żadnych domów. Zapisz pierwszy komendą /sethome."
+  list: "&aTwoje domy (<count>): &f<homes>"

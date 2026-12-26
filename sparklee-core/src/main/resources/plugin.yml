@@ -16,7 +16,26 @@ commands:
     description: Show SparkleeCore status (platform, versions, extensions).
     usage: /sparklee status
     permission: sparklee.status
+  home:
+    description: Teleport to one of your homes.
+    usage: /home [name]
+    permission: sparklee.homes.use
+  sethome:
+    description: Save your current position as a home.
+    usage: /sethome [name]
+    permission: sparklee.homes.use
+  delhome:
+    description: Delete one of your saved homes.
+    usage: /delhome <name>
+    permission: sparklee.homes.use
+  homes:
+    description: List your saved homes.
+    usage: /homes
+    permission: sparklee.homes.use
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
     default: op
+  sparklee.homes.use:
+    description: Allows using /home, /sethome, /delhome and /homes.
+    default: true

@@ -1,0 +1,22 @@
+player-only: "&cOnly players can use this command."
+invalid-name: "&cHome names may only use letters, digits, _ and - (1 to 24 characters)."
+error: "&cSomething went wrong while loading your homes. Please try again in a moment."
+sethome:
+  usage: "&cUsage: /sethome [name]"
+  saved: "&aHome <home> saved."
+  limit: "&cYou already have the maximum of <max> homes. Delete one with /delhome first."
+home:
+  usage: "&cUsage: /home [name]"
+  not-found: "&cYou have no home named <home>. Set one with /sethome."
+  teleporting: "&7Teleporting to <home>..."
+  teleported: "&aWelcome to <home>."
+  teleport-failed: "&cCould not teleport to <home>."
+  world-missing: "&cHome <home> is in world <world>, which is not loaded."
+delhome:
+  usage: "&cUsage: /delhome <name>"
+  deleted: "&aHome <home> deleted."
+  not-found: "&cYou have no home named <home>."
+homes:
+  usage: "&cUsage: /homes"
+  empty: "&7You have no homes yet. Set one with /sethome."
+  list: "&aYour homes (<count>): &f<homes>"
