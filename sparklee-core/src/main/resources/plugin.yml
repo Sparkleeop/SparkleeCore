@@ -48,6 +48,26 @@ commands:
     description: Delete a server warp.
     usage: /delwarp <name>
     permission: sparklee.warps.admin
+  tpa:
+    description: Ask another player to let you teleport to them.
+    usage: /tpa <player>
+    permission: sparklee.tpa.use
+  tpahere:
+    description: Ask another player to teleport to you.
+    usage: /tpahere <player>
+    permission: sparklee.tpa.use
+  tpaccept:
+    description: Accept a pending teleport request.
+    usage: /tpaccept [player]
+    permission: sparklee.tpa.use
+  tpdeny:
+    description: Deny a pending teleport request.
+    usage: /tpdeny [player]
+    permission: sparklee.tpa.use
+  tpcancel:
+    description: Cancel your outgoing teleport request.
+    usage: /tpcancel [player]
+    permission: sparklee.tpa.use
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -61,3 +81,6 @@ permissions:
   sparklee.warps.admin:
     description: Allows using /setwarp and /delwarp.
     default: op
+  sparklee.tpa.use:
+    description: Allows using /tpa, /tpahere, /tpaccept, /tpdeny and /tpcancel.
+    default: true

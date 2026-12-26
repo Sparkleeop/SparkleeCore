@@ -1,0 +1,32 @@
+no-permission: "&cNie masz uprawnień do używania tej komendy."
+player-only: "&cTej komendy mogą używać tylko gracze."
+invalid-player: "&cGracz <player> nie jest online."
+self: "&cNie możesz wysłać prośby o teleportację do siebie."
+requester-offline: "&cGracz <player> nie jest już online."
+tpa:
+  usage: "&cUżycie: /tpa <gracz>"
+  sent: "&aWysłano prośbę o teleportację do <player>."
+  incoming: "&e<player> chce teleportować się do Ciebie. Wpisz &f/tpaccept&e aby zaakceptować lub &f/tpdeny&e aby odrzucić."
+tpahere:
+  usage: "&cUżycie: /tpahere <gracz>"
+  sent: "&aPoproszono <player> o teleportację do Ciebie."
+  incoming: "&e<player> chce, abyś teleportował się do niego. Wpisz &f/tpaccept&e aby zaakceptować lub &f/tpdeny&e aby odrzucić."
+tpaccept:
+  usage: "&cUżycie: /tpaccept [gracz]"
+  none: "&7Nie masz żadnych oczekujących próśb o teleportację."
+  accepted: "&aZaakceptowano prośbę o teleportację od <player>."
+  accepted-by: "&a<player> zaakceptował Twoją prośbę o teleportację."
+tpdeny:
+  usage: "&cUżycie: /tpdeny [gracz]"
+  none: "&7Nie masz żadnych oczekujących próśb o teleportację."
+  denied: "&aOdrzucono prośbę o teleportację od <player>."
+  denied-by: "&c<player> odrzucił Twoją prośbę o teleportację."
+tpcancel:
+  usage: "&cUżycie: /tpcancel [gracz]"
+  none: "&7Nie masz żadnej wysłanej prośby o teleportację."
+  cancelled: "&aAnulowano Twoją prośbę o teleportację do <player>."
+  cancelled-by: "&c<player> anulował swoją prośbę o teleportację."
+teleport:
+  teleporting: "&7Teleportacja do <player>..."
+  teleported: "&aTeleportowano do <player>."
+  failed: "&cNie udało się teleportować do <player>."

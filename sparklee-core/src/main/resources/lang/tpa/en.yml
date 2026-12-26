@@ -1,0 +1,32 @@
+no-permission: "&cYou do not have permission to use this command."
+player-only: "&cOnly players can use this command."
+invalid-player: "&cPlayer <player> is not online."
+self: "&cYou cannot send a teleport request to yourself."
+requester-offline: "&c<player> is no longer online."
+tpa:
+  usage: "&cUsage: /tpa <player>"
+  sent: "&aTeleport request sent to <player>."
+  incoming: "&e<player> wants to teleport to you. Type &f/tpaccept&e to accept or &f/tpdeny&e to deny."
+tpahere:
+  usage: "&cUsage: /tpahere <player>"
+  sent: "&aAsked <player> to teleport to you."
+  incoming: "&e<player> wants you to teleport to them. Type &f/tpaccept&e to accept or &f/tpdeny&e to deny."
+tpaccept:
+  usage: "&cUsage: /tpaccept [player]"
+  none: "&7You have no pending teleport request."
+  accepted: "&aAccepted teleport request from <player>."
+  accepted-by: "&a<player> accepted your teleport request."
+tpdeny:
+  usage: "&cUsage: /tpdeny [player]"
+  none: "&7You have no pending teleport request."
+  denied: "&aDenied teleport request from <player>."
+  denied-by: "&c<player> denied your teleport request."
+tpcancel:
+  usage: "&cUsage: /tpcancel [player]"
+  none: "&7You have no outgoing teleport request."
+  cancelled: "&aCancelled your teleport request to <player>."
+  cancelled-by: "&c<player> cancelled their teleport request."
+teleport:
+  teleporting: "&7Teleporting to <player>..."
+  teleported: "&aTeleported to <player>."
+  failed: "&cCould not teleport to <player>."

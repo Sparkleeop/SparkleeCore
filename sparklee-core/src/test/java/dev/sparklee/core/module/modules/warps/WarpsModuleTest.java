@@ -40,8 +40,12 @@ class WarpsModuleTest {
     @Test
     void registryDeclaresWarpsAfterHomes() {
         List<ModuleDefinition> definitions = ModuleRegistry.builtIns();
-        assertEquals(List.of("homes", "warps"), definitions.stream().map(ModuleDefinition::id).toList());
-        assertInstanceOf(WarpsModule.class, definitions.get(1).factory().get());
+        List<String> ids = definitions.stream().map(ModuleDefinition::id).toList();
+        assertTrue(ids.indexOf("warps") > ids.indexOf("homes"), ids.toString());
+        ModuleDefinition warps = definitions.stream()
+                .filter(definition -> definition.id().equals(WarpsModule.ID))
+                .findFirst().orElseThrow();
+        assertInstanceOf(WarpsModule.class, warps.factory().get());
         assertEquals("warps", WarpsModule.ID);
     }
 
