@@ -1,0 +1,4 @@
+no-permission: "&cYou do not have permission to clear dropped items."
+usage: "&cUsage: /lagclear"
+clearing: "&7Clearing dropped items..."
+cleared: "&aCleared <items> dropped item(s) from <chunks> chunk(s)."

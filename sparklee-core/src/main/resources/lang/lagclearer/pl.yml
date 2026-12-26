@@ -1,0 +1,4 @@
+no-permission: "&cNie masz uprawnień do usuwania leżących przedmiotów."
+usage: "&cUżycie: /lagclear"
+clearing: "&7Usuwanie leżących przedmiotów..."
+cleared: "&aUsunięto <items> przedmiotów z <chunks> chunków."

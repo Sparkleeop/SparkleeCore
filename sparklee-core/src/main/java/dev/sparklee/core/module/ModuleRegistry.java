@@ -2,6 +2,7 @@ package dev.sparklee.core.module;
 
 import dev.sparklee.core.module.modules.broadcast.BroadcastModule;
 import dev.sparklee.core.module.modules.homes.HomesModule;
+import dev.sparklee.core.module.modules.lagclearer.LagClearerModule;
 import dev.sparklee.core.module.modules.tpa.TpaModule;
 import dev.sparklee.core.module.modules.warps.WarpsModule;
 import java.util.List;
@@ -24,6 +25,7 @@ public final class ModuleRegistry {
                 new ModuleDefinition(HomesModule.ID, HomesModule::new),
                 new ModuleDefinition(WarpsModule.ID, WarpsModule::new),
                 new ModuleDefinition(TpaModule.ID, TpaModule::new),
-                new ModuleDefinition(BroadcastModule.ID, BroadcastModule::new));
+                new ModuleDefinition(BroadcastModule.ID, BroadcastModule::new),
+                new ModuleDefinition(LagClearerModule.ID, LagClearerModule::new));
     }
 }

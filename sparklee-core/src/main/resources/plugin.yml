@@ -73,6 +73,11 @@ commands:
     usage: /broadcast <message>
     aliases: [bc]
     permission: sparklee.broadcast.use
+  lagclear:
+    description: Clear all dropped items region by region.
+    usage: /lagclear
+    aliases: [lc]
+    permission: sparklee.lagclearer.admin
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -91,4 +96,7 @@ permissions:
     default: true
   sparklee.broadcast.use:
     description: Allows using /broadcast (alias /bc).
+    default: op
+  sparklee.lagclearer.admin:
+    description: Allows using /lagclear (alias /lc).
     default: op
