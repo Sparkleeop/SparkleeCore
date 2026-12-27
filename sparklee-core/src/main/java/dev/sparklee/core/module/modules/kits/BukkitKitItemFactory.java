@@ -40,6 +40,18 @@ public final class BukkitKitItemFactory implements KitItemFactory {
 
     private ItemStack build(KitDefinition kit, KitItem item, int index, Player player) {
         try {
+            if (item.hasCapturedItem()) {
+                ItemStack restored;
+                try {
+                    restored = KitItemSerialization.restore(item.itemData());
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException("captured item data is invalid: " + ex.getMessage(), ex);
+                }
+                if (restored == null || restored.isEmpty()) {
+                    throw new IllegalArgumentException("captured item data restored to an empty item");
+                }
+                return restored;
+            }
             if (!item.material().isItem()) {
                 throw new IllegalArgumentException(
                         "material " + item.material().name() + " is not a valid item material");

@@ -390,10 +390,12 @@ class KitsCommandsAndGuiTest {
         assertEquals(List.of("Only players can use kit commands."), console.takeMessages());
 
         assertTrue(run(alice.player(), "kit"));
-        assertEquals(List.of("Usage: /kit <name> or /kit list"), alice.takeMessages());
+        assertEquals(1, view.opened.size(), "bare /kit opens the kit menu");
+        assertTrue(alice.takeMessages().isEmpty());
 
         assertTrue(run(alice.player(), "kit", "starter", "extra"));
-        assertEquals(List.of("Usage: /kit <name> or /kit list"), alice.takeMessages());
+        assertEquals(List.of("Usage: /kit <kit> | /kit claim <kit> | /kit list | /kit help"),
+                alice.takeMessages());
 
         assertTrue(run(alice.player(), "kit", "missing"));
         assertEquals(List.of("There is no kit named missing."), alice.takeMessages());
@@ -443,7 +445,8 @@ class KitsCommandsAndGuiTest {
                 alice.takeMessages());
 
         assertTrue(run(alice.player(), "kit", "list", "extra"));
-        assertEquals(List.of("Usage: /kit <name> or /kit list"), alice.takeMessages());
+        assertEquals(List.of("Usage: /kit <kit> | /kit claim <kit> | /kit list | /kit help"),
+                alice.takeMessages());
 
         assertTrue(run(alice.player(), "kit", "starter"));
         alice.takeMessages();
@@ -555,13 +558,14 @@ class KitsCommandsAndGuiTest {
     void tabCompletionIncludesLockedKitIdsAndAdminSubcommands() {
         FakePlayer.Sender admin = adminConsole();
 
-        assertEquals(List.of("reset", "list", "starter", "daily", "vip"),
+        assertEquals(List.of("help", "list", "claim", "preview", "create", "edit", "give", "delete",
+                        "reset", "reload", "starter", "daily", "vip"),
                 complete(admin.sender(), "kit", ""));
-        assertEquals(List.of("reset"), complete(admin.sender(), "kit", "r"));
+        assertEquals(List.of("reset", "reload"), complete(admin.sender(), "kit", "r"));
         assertEquals(List.of("starter"), complete(admin.sender(), "kit", "s"));
         assertEquals(List.of("starter"), complete(admin.sender(), "kit", "ST"));
 
-        assertEquals(List.of("list", "starter", "daily", "vip"),
+        assertEquals(List.of("help", "list", "claim", "preview", "starter", "daily", "vip"),
                 complete(alice.player(), "kit", ""), "locked VIP kit id is still suggested");
         assertEquals(List.of("list"), complete(alice.player(), "kit", "l"));
 

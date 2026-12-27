@@ -33,6 +33,7 @@ final class KitsReplies {
         String kitName = result.kit() == null
                 ? plainName(result.requested())
                 : plainName(result.kit().name());
+        String playerName = player.getName() == null ? "" : player.getName();
         switch (result.outcome()) {
             case CLAIMED -> messages.send(player, "claim.claimed", "kit", kitName);
             case NOT_FOUND -> messages.send(player, "claim.not-found", "kit", kitName);
@@ -43,6 +44,22 @@ final class KitsReplies {
                     "time", KitsTime.formatRemaining(result.cooldownRemainingMillis()));
             case INVENTORY_FULL -> messages.send(player, "claim.inventory-full", "kit", kitName);
             case CHANGED -> messages.send(player, "claim.changed");
+            case REQUIREMENT -> {
+                String detail = result.detail() == null ? "" : result.detail();
+                if (result.customMessage() && !detail.isEmpty()) {
+                    messages.sendTemplate(player, detail, "kit", kitName, "player", playerName,
+                            "kit_id", result.kit() == null ? "" : result.kit().id());
+                } else {
+                    messages.send(player, "claim.requirement-failed", "kit", kitName,
+                            "requirement", detail);
+                }
+            }
+            case PAYMENT_FAILED -> messages.send(player, "claim.payment-failed", "kit", kitName,
+                    "price", result.detail() == null ? "" : result.detail());
+            case NO_ECONOMY -> messages.send(player, "claim.no-economy", "kit", kitName);
+            case SKIPPED -> {
+                // Nothing to tell the player; the first-join kit was already delivered.
+            }
             case ERROR -> messages.send(player, "error");
         }
     }

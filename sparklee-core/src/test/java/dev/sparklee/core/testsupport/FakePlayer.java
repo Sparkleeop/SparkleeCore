@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.kyori.adventure.title.Title;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -32,7 +33,12 @@ public final class FakePlayer {
     private final List<Component> messages = Collections.synchronizedList(new ArrayList<>());
     private final List<Component> actionBars = Collections.synchronizedList(new ArrayList<>());
     private final List<Location> teleports = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> performedCommands = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> sounds = Collections.synchronizedList(new ArrayList<>());
+    private final List<Title> titles = Collections.synchronizedList(new ArrayList<>());
     private final ItemStack[] storage = new ItemStack[36];
+    private final ItemStack[] equipment = new ItemStack[5];
+    private boolean playedBefore;
     private final List<Inventory> openedInventories = Collections.synchronizedList(new ArrayList<>());
     private final PlayerInventory inventoryProxy;
     private final Player proxy;
@@ -61,15 +67,31 @@ public final class FakePlayer {
                     }
                     case "getStorageContents", "getContents" -> storage.clone();
                     case "getSize" -> storage.length;
-                    case "getItem" -> args != null && args[0] instanceof Integer slot ? storage[slot] : null;
-                    case "setItem" -> {
-                        if (args[0] instanceof Integer slot) {
-                            storage[slot] = (ItemStack) args[1];
+                    case "getArmorContents" -> new ItemStack[] {
+                            equipment[0], equipment[1], equipment[2], equipment[3]};
+                    case "setArmorContents" -> {
+                        if (args != null && args[0] instanceof ItemStack[] armor) {
+                            for (int i = 0; i < 4; i++) {
+                                equipment[i] = i < armor.length ? armor[i] : null;
+                            }
                         }
+                        yield null;
+                    }
+                    case "getItemInOffHand" -> equipment[4];
+                    case "setItemInOffHand" -> {
+                        equipment[4] = args == null || args.length == 0 ? null : (ItemStack) args[0];
+                        yield null;
+                    }
+                    case "getItem" -> getSlot(args);
+                    case "setItem" -> {
+                        setSlot(args);
                         yield null;
                     }
                     case "clear" -> {
                         Arrays.fill(storage, null);
+                        Arrays.fill(equipment, null);
+                        mainHand = null;
+                        cursor = null;
                         yield null;
                     }
                     case "addItem" -> addItem(args == null || args.length == 0 ? null : (ItemStack[]) args[0]);
@@ -101,6 +123,23 @@ public final class FakePlayer {
                         capture(actionBars, args);
                         yield null;
                     }
+                    case "showTitle" -> {
+                        if (args != null && args.length > 0 && args[0] instanceof Title title) {
+                            titles.add(title);
+                        }
+                        yield null;
+                    }
+                    case "playSound" -> {
+                        recordSound(args);
+                        yield null;
+                    }
+                    case "performCommand" -> {
+                        if (args != null && args.length > 0 && args[0] instanceof String command) {
+                            performedCommands.add(command);
+                        }
+                        yield true;
+                    }
+                    case "hasPlayedBefore" -> playedBefore;
                     case "getUniqueId" -> id;
                     case "getItemOnCursor" -> cursor;
                     case "setItemOnCursor" -> {
@@ -196,8 +235,36 @@ public final class FakePlayer {
 
     public void clearInventory() {
         Arrays.fill(storage, null);
+        Arrays.fill(equipment, null);
         mainHand = null;
         cursor = null;
+    }
+
+    /** Marks whether this player is a returning player for first-join tests. */
+    public FakePlayer playedBefore(boolean value) {
+        this.playedBefore = value;
+        return this;
+    }
+
+    /** Equipment slots: boots, leggings, chestplate, helmet, offhand. */
+    public ItemStack[] equipment() {
+        return equipment;
+    }
+
+    public ItemStack offHand() {
+        return equipment[4];
+    }
+
+    public List<String> performedCommands() {
+        return List.copyOf(performedCommands);
+    }
+
+    public List<String> sounds() {
+        return List.copyOf(sounds);
+    }
+
+    public List<Title> titles() {
+        return List.copyOf(titles);
     }
 
     /** Fills every storage slot with a copy of {@code template}, leaving no room. */
@@ -219,7 +286,61 @@ public final class FakePlayer {
                 count += item.getAmount();
             }
         }
+        for (ItemStack slot : equipment) {
+            if (slot instanceof StubItem item && item.tag().equals(tag)) {
+                count += item.getAmount();
+            }
+        }
         return count;
+    }
+
+    private ItemStack getSlot(Object[] args) {
+        if (args == null || args.length == 0 || !(args[0] instanceof Integer slot)) {
+            return null;
+        }
+        if (slot >= 0 && slot < storage.length) {
+            return storage[slot];
+        }
+        if (slot >= 36 && slot < 41) {
+            return equipment[slot - 36];
+        }
+        return null;
+    }
+
+    private void setSlot(Object[] args) {
+        if (args == null || args.length < 2 || !(args[0] instanceof Integer slot)) {
+            return;
+        }
+        ItemStack value = (ItemStack) args[1];
+        if (slot >= 0 && slot < storage.length) {
+            storage[slot] = value;
+        } else if (slot >= 36 && slot < 41) {
+            equipment[slot - 36] = value;
+        }
+    }
+
+    private void recordSound(Object[] args) {
+        if (args == null || args.length == 0) {
+            return;
+        }
+        String name = null;
+        for (Object arg : args) {
+            if (arg instanceof org.bukkit.Sound sound) {
+                name = sound.name();
+            } else if (arg instanceof String text && name == null) {
+                name = text;
+            }
+        }
+        if (name == null) {
+            return;
+        }
+        float volume = 1f;
+        float pitch = 1f;
+        if (args.length >= 2 && args[args.length - 2] instanceof Float f1 && args[args.length - 1] instanceof Float f2) {
+            volume = f1;
+            pitch = f2;
+        }
+        sounds.add(name + "@" + volume + "," + pitch);
     }
 
     public List<Inventory> openedInventories() {

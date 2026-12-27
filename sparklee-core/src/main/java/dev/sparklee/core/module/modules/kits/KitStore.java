@@ -25,23 +25,35 @@ public class KitStore {
 
     private final DatabaseService database;
     private final String table;
+    private final String firstJoinTable;
     private final CompletableFuture<Void> schema;
 
     public KitStore(DatabaseService database) {
         this.database = Objects.requireNonNull(database, "database");
         this.table = database.table("kits");
+        this.firstJoinTable = database.table("kits", "first_join");
         this.schema = database.migrate("kits", List.of(
                 "CREATE TABLE IF NOT EXISTS " + table + " ("
                         + "player VARCHAR(36) NOT NULL, "
                         + "player_name VARCHAR(64) NOT NULL, "
                         + "kit VARCHAR(64) NOT NULL, "
                         + "claimed_at BIGINT NOT NULL, "
-                        + "PRIMARY KEY (player, kit))"));
+                        + "PRIMARY KEY (player, kit))",
+                "CREATE TABLE IF NOT EXISTS " + firstJoinTable + " ("
+                        + "player VARCHAR(36) NOT NULL PRIMARY KEY, "
+                        + "player_name VARCHAR(64) NOT NULL, "
+                        + "kit VARCHAR(64) NOT NULL, "
+                        + "claimed_at BIGINT NOT NULL)"));
     }
 
     /** Prefixed table name, {@code sparklee_kits} with the default prefix. */
     public String table() {
         return table;
+    }
+
+    /** Prefixed first-join marker table, {@code sparklee_kits_first_join} with the default prefix. */
+    public String firstJoinTable() {
+        return firstJoinTable;
     }
 
     public CompletableFuture<Void> ready() {
@@ -160,6 +172,58 @@ public class KitStore {
         return afterSchema(() -> database.update(
                 "DELETE FROM " + table + " WHERE kit = ? AND (player = ? OR LOWER(player_name) = LOWER(?))",
                 kitId, uuidParam, name));
+    }
+
+    /**
+     * Records that the player received the first-join kit. The first insert for
+     * a player wins ({@code true}); later calls for the same player return
+     * {@code false}, so the kit can never be given twice even across restarts
+     * or concurrent joins.
+     */
+    public CompletableFuture<Boolean> markFirstJoin(UUID playerId, String playerName, String kitId, long joinedAt) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(playerName, "playerName");
+        Objects.requireNonNull(kitId, "kitId");
+        return afterSchema(() -> database.update(
+                        "INSERT INTO " + firstJoinTable
+                                + " (player, player_name, kit, claimed_at) VALUES (?, ?, ?, ?)",
+                        playerId.toString(), playerName, kitId, joinedAt)
+                .handle((inserted, error) -> {
+                    if (error == null) {
+                        if (inserted == 1) {
+                            return true;
+                        }
+                        throw new CompletionException(new IllegalStateException(
+                                "kits first-join insert affected " + inserted + " rows"));
+                    }
+                    if (isUniqueViolation(error)) {
+                        return false;
+                    }
+                    throw new CompletionException(unwrap(error));
+                }));
+    }
+
+    /** Whether the player already received the first-join kit. */
+    public CompletableFuture<Boolean> hasFirstJoin(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+        return afterSchema(() -> database.queryOne(
+                        "SELECT player FROM " + firstJoinTable + " WHERE player = ?",
+                        row -> row.getString("player"), playerId.toString())
+                .thenApply(Optional::isPresent));
+    }
+
+    /**
+     * Removes the first-join marker written at {@code joinedAt} when the kit
+     * could not be delivered, so the player can receive it on a later join.
+     */
+    public CompletableFuture<Boolean> revertFirstJoin(UUID playerId, String kitId, long joinedAt) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(kitId, "kitId");
+        return afterSchema(() -> database.update(
+                        "DELETE FROM " + firstJoinTable
+                                + " WHERE player = ? AND kit = ? AND claimed_at = ?",
+                        playerId.toString(), kitId, joinedAt)
+                .thenApply(changed -> changed == 1));
     }
 
     private <T> CompletableFuture<T> afterSchema(Supplier<CompletableFuture<T>> work) {

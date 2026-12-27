@@ -32,15 +32,28 @@ class KitsMessagesTest {
     }
 
     private static final Set<String> EXPECTED_KEYS = Set.of(
-            "player-only", "no-permission", "error",
-            "usage.kits", "usage.kit",
-            "admin.no-permission", "admin.usage", "admin.kit-not-found",
-            "admin.reset-done", "admin.reset-missing",
-            "claim.claimed", "claim.not-found", "claim.no-permission", "claim.one-time-claimed",
-            "claim.cooldown", "claim.inventory-full", "claim.changed",
-            "list.header", "list.empty", "list.line-available", "list.line-cooldown", "list.line-claimed",
-            "menu.empty",
-            "gui.title", "gui.status-available", "gui.status-cooldown", "gui.status-claimed", "gui.click-claim");
+            "admin.create-done", "admin.delete-done", "admin.generic-no-permission", "admin.give-done",
+            "admin.give-full", "admin.invalid-id", "admin.kit-not-found", "admin.no-permission",
+            "admin.player-not-found", "admin.reset-done", "admin.reset-missing", "admin.save-failed",
+            "admin.usage", "claim.changed", "claim.claimed", "claim.cooldown", "claim.inventory-full",
+            "claim.no-economy", "claim.no-permission", "claim.not-found", "claim.one-time-claimed",
+            "claim.payment-failed", "claim.requirement-failed", "claim.short-disabled",
+            "edit.button.auto-armor", "edit.button.auto-offhand", "edit.button.claim-actions",
+            "edit.button.close", "edit.button.cooldown", "edit.button.display-cooldown",
+            "edit.button.display-default", "edit.button.display-no-permission",
+            "edit.button.display-one-time-claimed", "edit.button.display-one-time-requirements",
+            "edit.button.drop-on-full", "edit.button.error-actions", "edit.button.name",
+            "edit.button.one-time", "edit.button.one-time-requirements", "edit.button.permission",
+            "edit.button.price", "edit.button.requirements", "edit.cancelled", "edit.failed", "edit.hint",
+            "edit.prompt", "edit.saved-value", "edit.title", "edit.value", "error", "gui.click-claim",
+            "gui.status-available", "gui.status-claimed", "gui.status-cooldown", "gui.status-no-permission",
+            "gui.status-requirements", "gui.title", "help.admin-create", "help.admin-delete",
+            "help.admin-edit", "help.admin-give", "help.admin-reload", "help.admin-reset", "help.claim",
+            "help.header", "help.help", "help.list", "help.open", "help.preview", "list.empty",
+            "list.header", "list.line-available", "list.line-claimed", "list.line-cooldown", "menu.empty",
+            "no-permission", "player-only", "preview.title", "reload.failed", "reload.success",
+            "usage.claim", "usage.create", "usage.delete", "usage.edit", "usage.give", "usage.kit",
+            "usage.kits", "usage.preview", "usage.reload");
 
     @TempDir
     Path dataFolder;

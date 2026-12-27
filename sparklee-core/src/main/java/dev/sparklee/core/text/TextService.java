@@ -72,7 +72,7 @@ public final class TextService {
     /**
      * @param placeholderHook fixed hook for tests; {@code null} means detect PlaceholderAPI
      */
-    TextService(Path dataFolder, Logger logger, String language, PlaceholderHook placeholderHook) {
+    public TextService(Path dataFolder, Logger logger, String language, PlaceholderHook placeholderHook) {
         this.dataFolder = Objects.requireNonNull(dataFolder, "dataFolder");
         this.logger = Objects.requireNonNull(logger, "logger");
         this.injectedHook = placeholderHook;
@@ -96,6 +96,28 @@ public final class TextService {
     /** Active language code, for example {@code en} or {@code pl}. */
     public String language() {
         return language;
+    }
+
+    /**
+     * Expands PlaceholderAPI placeholders in {@code text} for {@code player}
+     * without parsing MiniMessage or legacy formatting. Returns the text
+     * unchanged when PlaceholderAPI is not installed or no player is given.
+     */
+    public String applyPlaceholders(Player player, String text) {
+        if (player == null || text == null) {
+            return text;
+        }
+        PlaceholderHook hook = placeholderHook;
+        if (hook == null) {
+            return text;
+        }
+        try {
+            String expanded = hook.apply(player, text);
+            return expanded == null ? text : expanded;
+        } catch (RuntimeException ex) {
+            logger.log(Level.WARNING, "placeholder expansion failed for a requirement", ex);
+            return text;
+        }
     }
 
     /**

@@ -107,12 +107,14 @@ commands:
     aliases: [ah]
     permission: sparklee.auctionhouse.use
   kits:
-    description: Open the kit menu.
+    description: Open the configured kit menu.
     usage: /kits
+    aliases: [kitsmenu]
     permission: sparklee.kits.use
   kit:
-    description: Claim a kit directly, list kits, or reset a player's claim as an admin.
-    usage: /kit <name> | /kit list | /kit reset <player> <kit>
+    description: Open the kit menu, claim, preview, list and manage kits.
+    usage: /kit [help|claim <kit>|preview <kit>|list|create <kit>|edit <kit>|give <kit> <player>|delete <kit>|reset <kit> <player>|reload]
+    aliases: [kitmenu]
     permission: sparklee.kits.use
   shop:
     description: Open a configured shop, check prices, or manage the shop module.
@@ -181,7 +183,7 @@ permissions:
     description: Allows using /kits and /kit.
     default: true
   sparklee.kits.admin:
-    description: Allows resetting a player's kit claim with /kit reset <player> <kit>.
+    description: "Allows managing kits: create, edit, give, delete, reset, preview and reload."
     default: op
   sparklee.auctionhouse.stats:
     description: Allows viewing personal auction statistics.

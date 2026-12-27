@@ -173,14 +173,24 @@ may call it from scheduler tasks.
   enabled; settings live in `features/auctionhouse.yml`. See
   `docs/auctionhouse.md` for commands, currency backends, schema migration and
   safety behaviour.
-- `kits` (`/kits`, `/kit <name>`, `/kit list`, `/kit reset <player> <kit>`): a
-  chest menu and direct command for item kits with per-kit permissions,
-  cooldowns, one-time claims and optional console commands. Claim state is
-  persisted per player in the shared database (`sparklee_kits` table). Kits are
-  defined by id under `kits:` in `features/kits.yml` (icons, items with
-  enchantments/item meta, commands, cooldown, one-time, permission, optional
-  order/slot); the file ships commented example docs and `kits: {}`, so no kit
-  grants items until one is configured.
+- `kits` (`/kits`, `/kit`, `/kit <kit>`, `/kit claim <kit>`, `/kit list`,
+  `/kit preview <kit>`, `/kit help`; admin `/kit create|edit|give|delete|reset|reload`):
+  configurable item kits with a direct command, a configurable main kit menu and
+  multiple paged/category chest menus loaded from `plugins/SparkleeCore/kits/`,
+  per-kit permissions, cooldowns, one-time claims and one-time requirements,
+  PlaceholderAPI requirement comparisons and displays, prices through the shared
+  economy service (priced kits fail clearly without an active provider), auto
+  armor/offhand equipping, drop-on-full handling with no loss/duplication,
+  claim/error actions (console, player, message, sound, title, action bar),
+  per-state display items, an optional first-join kit persisted once per player,
+  an instant-saving `/kit edit <kit>` admin GUI, and `/kit create` inventory capture
+  with full item meta (enchants, name, lore, unbreakable, custom model data,
+  NBT/PDC, etc.). Kit properties live in `features/kits.yml` (legacy v1 files
+  load unchanged; file ships commented docs and `kits: {}`); claim, cooldown and
+  one-time state persists in the shared database `sparklee_kits` table, plus
+  `sparklee_kits_first_join` for the first-join marker. See `docs/kits.md` for
+  commands, permissions, config/menu schema, actions, display states, edit GUI,
+  storage and old-config/old-table compatibility.
 - `shop` (`/shop`, `/sell`, `/sellgui`, `/worth`): configurable chest-menu shops
   with bundled `blocks`, `food`, `farming`, `ores`, `redstone` and `tools`
   shops (generated under `plugins/SparkleeCore/shops/`), buy/sell caps,
