@@ -1,0 +1,34 @@
+player-only: "&cOnly players can use kit commands."
+no-permission: "&cYou do not have permission to use kits."
+error: "&cSomething went wrong with kits. Please try again in a moment."
+usage:
+  kits: "&cUsage: /kits"
+  kit: "&cUsage: /kit <name> or /kit list"
+admin:
+  no-permission: "&cYou do not have permission to reset kit claims."
+  usage: "&cUsage: /kit reset <player> <kit>"
+  kit-not-found: "&cThere is no kit with id <kit>."
+  reset-done: "&aReset kit <kit> for <player> (<count> stored claim(s) removed)."
+  reset-missing: "&eKit <kit> has no stored claim for <player>."
+claim:
+  claimed: "&aYou claimed kit <kit>."
+  not-found: "&cThere is no kit named <kit>."
+  no-permission: "&cYou do not have permission to claim kit <kit>."
+  one-time-claimed: "&cYou have already claimed kit <kit>."
+  cooldown: "&cKit <kit> is on cooldown for another <time>."
+  inventory-full: "&cYour inventory is full. Free enough space to hold the whole kit and try again."
+  changed: "&eYour kit state changed. Please try again."
+list:
+  header: "&6Kits (<count>):"
+  empty: "&7No kits are available to you."
+  line-available: "&e<name> &8(<kit>) &7- &aavailable"
+  line-cooldown: "&e<name> &8(<kit>) &7- &ccooldown <time>"
+  line-claimed: "&e<name> &8(<kit>) &7- &8already claimed"
+menu:
+  empty: "&7No kits are available to you."
+gui:
+  title: "&6Kits"
+  status-available: "&aAvailable"
+  status-cooldown: "&cCooldown: &f<time>"
+  status-claimed: "&8Already claimed"
+  click-claim: "&eClick to claim"

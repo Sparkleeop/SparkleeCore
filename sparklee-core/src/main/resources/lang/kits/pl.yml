@@ -1,0 +1,34 @@
+player-only: "&cTej komendy mogą używać tylko gracze."
+no-permission: "&cNie masz uprawnień do korzystania z kitów."
+error: "&cCoś poszło nie tak z kitami. Spróbuj ponownie za chwilę."
+usage:
+  kits: "&cUżycie: /kits"
+  kit: "&cUżycie: /kit <nazwa> lub /kit list"
+admin:
+  no-permission: "&cNie masz uprawnień do resetowania kitów."
+  usage: "&cUżycie: /kit reset <gracz> <kit>"
+  kit-not-found: "&cNie ma kitu o id <kit>."
+  reset-done: "&aZresetowano kit <kit> dla gracza <player> (usunięto <count> zapisanych roszczeń)."
+  reset-missing: "&eKit <kit> nie ma zapisanego roszczenia dla gracza <player>."
+claim:
+  claimed: "&aOdebrałeś kit <kit>."
+  not-found: "&cNie ma kitu o nazwie <kit>."
+  no-permission: "&cNie masz uprawnień do odebrania kitu <kit>."
+  one-time-claimed: "&cOdebrałeś już kit <kit>."
+  cooldown: "&cKit <kit> ma jeszcze odpoczynek przez <time>."
+  inventory-full: "&cTwój ekwipunek jest pełny. Zwolnij miejsce na cały kit i spróbuj ponownie."
+  changed: "&eStan twojego kitu zmienił się. Spróbuj ponownie."
+list:
+  header: "&6Kity (<count>):"
+  empty: "&7Nie masz dostępnych kitów."
+  line-available: "&e<name> &8(<kit>) &7- &adostępny"
+  line-cooldown: "&e<name> &8(<kit>) &7- &codpoczynek <time>"
+  line-claimed: "&e<name> &8(<kit>) &7- &8już odebrany"
+menu:
+  empty: "&7Nie masz dostępnych kitów."
+gui:
+  title: "&6Kity"
+  status-available: "&aDostępny"
+  status-cooldown: "&cOdpoczynek: &f<time>"
+  status-claimed: "&8Już odebrany"
+  click-claim: "&eKliknij, aby odebrać"

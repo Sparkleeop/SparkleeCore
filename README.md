@@ -155,6 +155,14 @@ may call it from scheduler tasks.
   shared database, with fees, expiry item claims, queued payouts and a
   paginated GUI. Needs the `economy` module enabled; settings live in
   `features/auctionhouse.yml`.
+- `kits` (`/kits`, `/kit <name>`, `/kit list`, `/kit reset <player> <kit>`): a
+  chest menu and direct command for item kits with per-kit permissions,
+  cooldowns, one-time claims and optional console commands. Claim state is
+  persisted per player in the shared database (`sparklee_kits` table). Kits are
+  defined by id under `kits:` in `features/kits.yml` (icons, items with
+  enchantments/item meta, commands, cooldown, one-time, permission, optional
+  order/slot); the file ships commented example docs and `kits: {}`, so no kit
+  grants items until one is configured.
 
 ## Slice 1 scope
 

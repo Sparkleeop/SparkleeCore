@@ -5,6 +5,7 @@ import dev.sparklee.core.module.modules.broadcast.BroadcastModule;
 import dev.sparklee.core.module.modules.chatformat.ChatFormatModule;
 import dev.sparklee.core.module.modules.economy.EconomyModule;
 import dev.sparklee.core.module.modules.homes.HomesModule;
+import dev.sparklee.core.module.modules.kits.KitsModule;
 import dev.sparklee.core.module.modules.lagclearer.LagClearerModule;
 import dev.sparklee.core.module.modules.spawn.SpawnModule;
 import dev.sparklee.core.module.modules.tpa.TpaModule;
@@ -34,6 +35,7 @@ public final class ModuleRegistry {
                 new ModuleDefinition(SpawnModule.ID, SpawnModule::new),
                 new ModuleDefinition(EconomyModule.ID, EconomyModule::new),
                 new ModuleDefinition(ChatFormatModule.ID, ChatFormatModule::new),
-                new ModuleDefinition(AuctionHouseModule.ID, AuctionHouseModule::new));
+                new ModuleDefinition(AuctionHouseModule.ID, AuctionHouseModule::new),
+                new ModuleDefinition(KitsModule.ID, KitsModule::new));
     }
 }
