@@ -150,6 +150,18 @@ may call it from scheduler tasks.
 
 ## Built-in modules
 
+- `homes` (`/home [name]`, `/sethome [name]`, `/delhome <name>`, `/homes`):
+  named homes stored per player in the shared database (`sparklee_homes`
+  table). For players `/homes` opens a 4 x 9 chest menu instead of the chat
+  list: the white banner saves the current position as `home` (it points to
+  `/sethome` when `home` already exists instead of overwriting it), the blue
+  bed is the primary home (`home` if present, otherwise the first by name),
+  and pale beds are other saved homes or empty slots. Up to 5 bed columns fit
+  on a page; higher `max-homes` adds arrow paging in the bottom row, and
+  clicking a bed re-reads the home before teleporting. `features/homes.yml`
+  holds `max-homes` (default 3) and a commented `menu:` section with the
+  title and icon/filler materials; old configs without `menu:` get those
+  defaults appended on load. Console `/homes` keeps the plain text reply.
 - `chatformat` (`features/chatformat.yml`): formats player chat through Paper's `AsyncChatEvent` on Paper and Folia using the shared text service. Supports MiniMessage, legacy `&`/`§` codes, `&#RRGGBB` hex, optional PlaceholderAPI placeholders, an optional ordered `permission-formats` list, and `<player>`, `<display_name>`, `<world>`, `<message>`; the message itself is always inserted as plain text.
 - `auctionhouse` (`/ah`, `/auctionhouse`): direct-buyout listings held in the
   shared database, with fees, expiry item claims, queued payouts and a

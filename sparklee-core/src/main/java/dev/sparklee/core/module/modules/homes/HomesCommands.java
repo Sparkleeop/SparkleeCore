@@ -34,20 +34,33 @@ public final class HomesCommands implements CommandExecutor {
     private final SparkleeScheduler scheduler;
     private final Logger logger;
     private final int maxHomes;
+    private final HomesMenuController menu;
     private final Function<String, World> worlds;
 
     public HomesCommands(HomeStore store, Messages messages, SparkleeScheduler scheduler, Logger logger, int maxHomes) {
-        this(store, messages, scheduler, logger, maxHomes, Bukkit::getWorld);
+        this(store, messages, scheduler, logger, maxHomes, null, Bukkit::getWorld);
     }
 
     /** Test seam: resolves a world name without needing a running server. */
     HomesCommands(HomeStore store, Messages messages, SparkleeScheduler scheduler, Logger logger, int maxHomes,
             Function<String, World> worlds) {
+        this(store, messages, scheduler, logger, maxHomes, null, worlds);
+    }
+
+    /** Production constructor: {@code /homes} opens the menu; a null menu keeps the text list fallback. */
+    public HomesCommands(HomeStore store, Messages messages, SparkleeScheduler scheduler, Logger logger, int maxHomes,
+            HomesMenuController menu) {
+        this(store, messages, scheduler, logger, maxHomes, menu, Bukkit::getWorld);
+    }
+
+    HomesCommands(HomeStore store, Messages messages, SparkleeScheduler scheduler, Logger logger, int maxHomes,
+            HomesMenuController menu, Function<String, World> worlds) {
         this.store = Objects.requireNonNull(store, "store");
         this.messages = Objects.requireNonNull(messages, "messages");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.logger = Objects.requireNonNull(logger, "logger");
         this.maxHomes = maxHomes;
+        this.menu = menu;
         this.worlds = Objects.requireNonNull(worlds, "worlds");
     }
 
@@ -188,6 +201,12 @@ public final class HomesCommands implements CommandExecutor {
             messages.send(player, "homes.usage");
             return true;
         }
+        if (menu != null) {
+            menu.openMenu(player);
+            return true;
+        }
+        // Plain chat list fallback when no GUI controller is wired (console
+        // still gets the player-only text reply before reaching this method).
         UUID owner = player.getUniqueId();
 
         store.list(owner).whenComplete((homes, error) -> scheduler.executeForEntity(player, () -> {
