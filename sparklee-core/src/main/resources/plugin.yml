@@ -131,6 +131,15 @@ commands:
     description: Show the sell value of your held item or inventory.
     usage: /worth [hand]
     permission: sparklee.shop.worth
+  rtp:
+    description: Open the random teleport menu, teleport to a destination, or reload RTP settings.
+    usage: /rtp [destination|reload]
+    aliases: [wild]
+    permission: sparklee.rtp.use
+  adminrtp:
+    description: Open the RTP admin menu to edit ranges, destination switches and cooldowns.
+    usage: /adminrtp
+    permission: sparklee.rtp.admin
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -212,4 +221,22 @@ permissions:
     default: op
   sparklee.shop.bypass:
     description: Ignores shop disabled-worlds and disabled-gamemodes restrictions.
+    default: op
+  sparklee.rtp.use:
+    description: Allows using /rtp (alias /wild) and the random teleport menu.
+    default: true
+  sparklee.rtp.admin:
+    description: Allows /adminrtp and /rtp reload.
+    default: op
+  sparklee.rtp.bypass.cooldown:
+    description: Ignores RTP cooldowns.
+    default: op
+  sparklee.rtp.bypass.warmup:
+    description: Skips the RTP warmup countdown.
+    default: op
+  sparklee.rtp.bypass.cost:
+    description: Skips RTP teleport costs.
+    default: op
+  sparklee.rtp.bypass.worlds:
+    description: Ignores the RTP blocked-worlds list.
     default: op

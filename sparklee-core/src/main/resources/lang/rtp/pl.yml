@@ -1,0 +1,47 @@
+player-only: "&cTej komendy mogą używać tylko gracze."
+no-permission: "&cNie masz uprawnień, aby to zrobić."
+error: "&cCoś poszło nie tak. Spróbuj ponownie za chwilę."
+usage: "&7Użycie: &f/rtp [destination|reload]"
+unknown-destination: "&cNieznany cel &f<destination>&c. Wpisz /rtp, aby zobaczyć wszystkie cele."
+world-blocked: "&cLosowa teleportacja jest zablokowana w świecie &f<world>&c."
+destination-disabled: "&cCel &f<destination>&c jest wyłączony."
+destination-world-blocked: "&cCel &f<destination>&c jest wyłączony, ponieważ jego świat &f<world>&c jest zablokowany."
+destination-locked: "&cNie masz dostępu do celu &f<destination>&c."
+economy-unavailable: "&cCel &f<destination>&c kosztuje &f<cost>&c, ale żaden dostawca ekonomii nie jest dostępny."
+insufficient-funds: "&cCel &f<destination>&c kosztuje &f<cost>&c, a ty masz tylko &f<balance>&c."
+payment-failed: "&cNie udało się pobrać opłaty za teleportację. Nie zostałeś obciążony."
+already-teleporting: "&eMasz już teleportację w toku."
+cooldown-error: "&cNie udało się teraz odczytać twoich odnowień. Spróbuj ponownie za chwilę."
+cooldown: "&eMusisz poczekać &f<time>&e, zanim ponownie użyjesz celu &f<destination>&e."
+warmup:
+  start: "&eTeleportacja do &f<destination>&e za &b<seconds>s&e. Nie ruszaj się!"
+  cancelled-move: "&cTeleportacja anulowana, ponieważ się poruszyłeś."
+  cancelled-damage: "&cTeleportacja anulowana, ponieważ otrzymałeś obrażenia."
+search:
+  failed: "&cNie udało się znaleźć bezpiecznego miejsca dla &f<destination>&c po <attempts> próbach. Spróbuj później."
+  world-missing: "&cCel &f<destination>&c wskazuje na świat &f<world>&c, który nie jest załadowany."
+teleport:
+  success: "&aTeleportowano do &f<destination>&a."
+  failed: "&cNie udało się teleportować do &f<destination>&c."
+cost:
+  charged: "&7Pobrano &f<cost>&7 za tę teleportację."
+  refund-failed: "&cNie udało się automatycznie zwrócić opłaty za teleportację. Skontaktuj się z administratorem."
+reload:
+  success: "&aRTP przeładowany: <destinations> celów."
+  failed: "&cNie udało się przeładować RTP: <reason>"
+admin:
+  updated: "&aZapisano ustawienia dla &f<destination>&a."
+  save-failed: "&cNie udało się zapisać ustawień: <reason>"
+  min-too-large: "&cMinimalny promień nie może być większy niż maksymalny (<max_radius>)."
+  max-too-small: "&cMaksymalny promień nie może być mniejszy niż minimalny (<min_radius>)."
+menu:
+  ready: "Gotowe"
+  free: "Darmowo"
+  enabled: "Włączony"
+  disabled: "Wyłączony"
+status:
+  available: "Dostępny"
+  cooldown: "Na odnowieniu"
+  locked: "Zablokowany"
+  disabled: "Wyłączony"
+  world-blocked: "Świat zablokowany"

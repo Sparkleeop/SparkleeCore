@@ -79,16 +79,17 @@ class ShopModuleTest {
     }
 
     @Test
-    void registryAppendsShopAfterKitsWithEconomyBeforeIt() {
+    void registryAppendsShopAfterKitsBeforeRtpWithEconomyBeforeIt() {
         List<ModuleDefinition> definitions = ModuleRegistry.builtIns();
         List<String> ids = definitions.stream().map(ModuleDefinition::id).toList();
-        assertEquals(11, ids.size(), ids.toString());
-        assertEquals("shop", ids.get(ids.size() - 1), "shop is appended after kits");
+        assertEquals(12, ids.size(), ids.toString());
+        assertEquals("rtp", ids.get(ids.size() - 1), "rtp is appended after shop");
+        assertEquals("shop", ids.get(ids.size() - 2), "shop stays ahead of rtp");
         assertTrue(ids.indexOf(ShopModule.ID) > ids.indexOf(KitsModule.ID), ids.toString());
         assertTrue(ids.indexOf(ShopModule.ID) > ids.indexOf(AuctionHouseModule.ID), ids.toString());
         assertTrue(ids.indexOf(EconomyModule.ID) < ids.indexOf(ShopModule.ID),
                 "economy must enable before shop so its provider can be published");
-        ModuleDefinition definition = definitions.get(ids.size() - 1);
+        ModuleDefinition definition = definitions.get(ids.indexOf(ShopModule.ID));
         assertInstanceOf(ShopModule.class, definition.factory().get());
         assertEquals("shop", ShopModule.ID);
     }

@@ -189,6 +189,20 @@ may call it from scheduler tasks.
   an async append-only transaction log. Needs the `economy` module; settings
   live in `features/shop.yml`. See `docs/shop.md` for commands, schema,
   modifiers, reload and threading behaviour.
+- `rtp` (`/rtp`, alias `/wild`, `/rtp <destination>`, `/rtp reload`,
+  `/adminrtp`): random teleport with a chest menu of destinations, direct
+  destination teleports, configurable warmup with action-bar countdown,
+  per-player per-destination cooldowns persisted in the shared database
+  (`sparklee_rtp_cooldowns`), optional economy costs with refunds on cancel or
+  failure, blocked worlds, and an admin chest menu that edits ranges, enables
+  destinations and changes cooldowns with instant save. Landing-spot search is
+  asynchronous and safe: chunks load through `getChunkAtAsync`, block scans run
+  on the column's region thread, water/lava/fire/cactus/magma/powder snow/leaves
+  and other unsafe blocks, blacklisted biomes (oceans by default) and the
+  Nether roof are never chosen. Needs text and database services; economy is
+  optional unless a destination has a cost. Settings live in
+  `features/rtp.yml`. See `docs/rtp.md` for commands, schema, permissions and
+  threading behaviour.
 
 ## Slice 1 scope
 

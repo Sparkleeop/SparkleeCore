@@ -1,0 +1,47 @@
+player-only: "&cOnly players can use this command."
+no-permission: "&cYou don't have permission to do that."
+error: "&cSomething went wrong. Please try again in a moment."
+usage: "&7Usage: &f/rtp [destination|reload]"
+unknown-destination: "&cUnknown destination &f<destination>&c. Use /rtp to see all destinations."
+world-blocked: "&cRandom teleport is blocked in world &f<world>&c."
+destination-disabled: "&cDestination &f<destination>&c is disabled."
+destination-world-blocked: "&cDestination &f<destination>&c is disabled because its world &f<world>&c is blocked."
+destination-locked: "&cYou don't have access to destination &f<destination>&c."
+economy-unavailable: "&cDestination &f<destination>&c costs &f<cost>&c but no economy provider is available."
+insufficient-funds: "&cDestination &f<destination>&c costs &f<cost>&c but you only have &f<balance>&c."
+payment-failed: "&cCould not charge the teleport cost. You were not charged."
+already-teleporting: "&eYou already have a teleport in progress."
+cooldown-error: "&cCould not read your cooldowns right now. Please try again in a moment."
+cooldown: "&eYou must wait &f<time>&e before using &f<destination>&e again."
+warmup:
+  start: "&eTeleporting to &f<destination>&e in &b<seconds>s&e. Don't move!"
+  cancelled-move: "&cTeleport cancelled because you moved."
+  cancelled-damage: "&cTeleport cancelled because you took damage."
+search:
+  failed: "&cCould not find a safe spot for &f<destination>&c after <attempts> attempts. Try again later."
+  world-missing: "&cDestination &f<destination>&c points at world &f<world>&c, which is not loaded."
+teleport:
+  success: "&aTeleported to &f<destination>&a."
+  failed: "&cCould not teleport to &f<destination>&c."
+cost:
+  charged: "&7Charged &f<cost>&7 for this teleport."
+  refund-failed: "&cYour teleport cost could not be refunded automatically. Please contact an administrator."
+reload:
+  success: "&aRTP reloaded: <destinations> destinations."
+  failed: "&cRTP reload failed: <reason>"
+admin:
+  updated: "&aSaved settings for &f<destination>&a."
+  save-failed: "&cCould not save settings: <reason>"
+  min-too-large: "&cMin radius cannot be larger than max radius (<max_radius>)."
+  max-too-small: "&cMax radius cannot be smaller than min radius (<min_radius>)."
+menu:
+  ready: "Ready"
+  free: "Free"
+  enabled: "Enabled"
+  disabled: "Disabled"
+status:
+  available: "Available"
+  cooldown: "On cooldown"
+  locked: "Locked"
+  disabled: "Disabled"
+  world-blocked: "World blocked"
