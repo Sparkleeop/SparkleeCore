@@ -131,8 +131,9 @@ New tables: `sparklee_auctionhouse_archive`, `sparklee_auctionhouse_logs`,
 
 ## Deliberate scope limits
 
-- Redis/RabbitMQ/proxy plugin messaging is not included; shared-DB leases and
-  polling provide multi-server consistency.
+- Multi-server consistency uses the shared MySQL/MariaDB database (leases,
+  polling and conditional updates); no Redis, RabbitMQ or proxy messaging
+  is used or required.
 - Third-party auction data importers are not included.
 - PlaceholderAPI-backed currencies are shown as unavailable because they
   cannot guarantee atomic debit/credit.
