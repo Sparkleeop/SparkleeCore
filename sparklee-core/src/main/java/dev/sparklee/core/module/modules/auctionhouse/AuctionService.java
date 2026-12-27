@@ -12,9 +12,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
@@ -35,8 +37,9 @@ import org.bukkit.inventory.ItemStack;
  * on the entity thread. Money moves only after a conditional listing claim has
  * been won, failed deliveries refund the buyer and restore the listing, and
  * payouts/claims that cannot be delivered right away stay in the database
- * tagged with their currency. Claims and payouts are leased atomically before
- * delivery, so two servers sharing MySQL cannot deliver the same row at once.
+ * tagged with their currency. Claims and payouts that cannot be delivered right
+ * away stay in the database; a per-service in-flight guard plus the durable
+ * settlement marker ensure each row is delivered at most once on this server.
  */
 public final class AuctionService {
 
@@ -117,9 +120,11 @@ public final class AuctionService {
     private final WebhookNotifier webhook;
     private final ActionBarAnnouncer announcer;
     private final Messages messages;
-    private final String instanceId = UUID.randomUUID().toString();
     private final AtomicBoolean active = new AtomicBoolean(true);
     private final ConcurrentLinkedQueue<AuctionPayout> unqueuedPayouts = new ConcurrentLinkedQueue<>();
+    private final Set<String> claimsInFlight = ConcurrentHashMap.newKeySet();
+    private final Set<String> payoutsInFlight = ConcurrentHashMap.newKeySet();
+    private final Set<String> blockedPayouts = ConcurrentHashMap.newKeySet();
 
     public AuctionService(
             AuctionStore store,
@@ -182,7 +187,6 @@ public final class AuctionService {
     public CurrencyRegistry currencies() { return currencies; }
     /** Current time from the service clock; use for GUI rendering so tests and prod agree. */
     public long now() { return clock.getAsLong(); }
-    String instanceId() { return instanceId; }
 
     public boolean isActive() { return active.get(); }
 
@@ -210,16 +214,13 @@ public final class AuctionService {
         return config.listingLimitFor(player::hasPermission);
     }
 
-    private long leaseMillis() {
-        return config.sync().leaseSeconds() * 1000L;
-    }
-
     // ---- startup recovery and expiry ------------------------------------
 
+    /** Local startup recovery: clean settled payout rows and repair rows left in flight by a previous run. */
     public CompletableFuture<Void> recover() {
         long now = clock.getAsLong();
         return store.ready()
-                .thenCompose(ignored -> store.clearExpiredLeases(now))
+                .thenCompose(ignored -> store.deleteSettledPayouts())
                 .thenCompose(ignored -> flushMemoryPayouts())
                 .thenCompose(ignored -> recoverInFlight(now))
                 .thenCompose(ignored -> expireDue(now))
@@ -228,41 +229,23 @@ public final class AuctionService {
     }
 
     private CompletableFuture<Void> recoverInFlight(long now) {
-        boolean shared = store.sharedDatabase();
-        long grace = config.sync().pendingRecoverySeconds() * 1000L;
         return store.listByStatus(ListingStatus.PENDING)
-                .thenCompose(list -> forEachSequential(stale(list, shared, now, grace), this::recoverPending))
+                .thenCompose(list -> forEachSequential(list, this::recoverPending))
                 .thenCompose(ignored -> store.listByStatus(ListingStatus.RESERVED))
-                .thenCompose(list -> forEachSequential(stale(list, shared, now, grace), listing ->
+                .thenCompose(list -> forEachSequential(list, listing ->
                         store.recoverReservedAsActive(listing.id()).thenApply(changed -> null)))
                 .thenCompose(ignored -> store.listByStatus(ListingStatus.PAID))
-                .thenCompose(list -> forEachSequential(stale(list, shared, now, grace),
-                        listing -> recoverPaid(listing, now)));
+                .thenCompose(list -> forEachSequential(list, listing -> recoverPaid(listing, now)));
     }
 
-    private List<AuctionListing> stale(List<AuctionListing> list, boolean shared, long now, long grace) {
-        if (!shared || grace <= 0) {
-            return list;
-        }
-        List<AuctionListing> out = new ArrayList<>();
-        for (AuctionListing listing : list) {
-            if (now - listing.updatedAt() >= grace) {
-                out.add(listing);
-            }
-        }
-        return out;
-    }
-
-    /** Periodic sweep: clear leases, expire listings, repair claims and deliver to online players. */
+    /** Periodic expiry sweep: clean settled payouts, expire listings, repair claims and deliver to online players. */
     public CompletableFuture<Void> sweep() {
         if (!active.get()) {
             return CompletableFuture.completedFuture(null);
         }
         long now = clock.getAsLong();
-        return store.clearExpiredLeases(now)
+        return store.deleteSettledPayouts()
                 .thenCompose(ignored -> flushMemoryPayouts())
-                .thenCompose(ignored -> store.sharedDatabase()
-                        ? recoverInFlight(now) : CompletableFuture.completedFuture(null))
                 .thenCompose(ignored -> expireDue(now))
                 .thenCompose(ignored -> reconcileClaims())
                 .thenCompose(ignored -> deliverOnline());
@@ -1089,7 +1072,7 @@ public final class AuctionService {
         AuctionClaim claim = new AuctionClaim(
                 listing.id(), listing.sellerId(), listing.sellerName(), listing.itemData(),
                 "CANCELLED", clock.getAsLong());
-        deliverLeasedClaim(seller, listing.sellerId(), claim).whenComplete((delivered, error) -> {
+        deliverClaim(seller, claim).whenComplete((delivered, error) -> {
             if (error != null) {
                 log("cancel deliver claim", error);
             }
@@ -1131,7 +1114,7 @@ public final class AuctionService {
 
     private CompletableFuture<Void> deliverOneClaim(
             Player player, UUID ownerId, AuctionClaim claim, int[] delivered) {
-        return deliverLeasedClaim(player, ownerId, claim).thenApply(ok -> {
+        return deliverClaim(player, claim).thenApply(ok -> {
             if (Boolean.TRUE.equals(ok)) {
                 delivered[0]++;
             }
@@ -1140,90 +1123,131 @@ public final class AuctionService {
     }
 
     /**
-     * Leases, grants and consumes one claim. The lease is the compare-and-set
-     * guard shared by all servers, so only one delivery can win. If consuming
-     * the row fails after the item was granted, the grant is rolled back before
-     * the lease is released: the claim stays stored instead of both keeping the
-     * item and becoming claimable again.
+     * Grants and consumes one claim. A per-service in-flight guard serialises
+     * concurrent delivery attempts on this server, and the durable settled
+     * marker is written before the claim row is removed. If consuming the row
+     * fails after the item was granted, the grant is rolled back before the
+     * guard is released; otherwise the marker is quarantined so the claim can
+     * never be granted twice.
      */
-    private CompletableFuture<Boolean> deliverLeasedClaim(Player player, UUID ownerId, AuctionClaim claim) {
-        long now = clock.getAsLong();
-        return store.leaseClaim(claim.id(), ownerId, instanceId, now, now + leaseMillis())
-                .thenCompose(leased -> {
-                    if (!Boolean.TRUE.equals(leased)) {
-                        return CompletableFuture.completedFuture(false);
+    private CompletableFuture<Boolean> deliverClaim(Player player, AuctionClaim claim) {
+        String claimId = claim.id();
+        if (!claimsInFlight.add(claimId)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        CompletableFuture<Boolean> step = new CompletableFuture<>();
+        Runnable abandon = () -> {
+            claimsInFlight.remove(claimId);
+            step.complete(false);
+        };
+        runOnEntity(player, () -> {
+            ItemStack item;
+            try {
+                item = ItemCodec.decode(claim.itemData());
+            } catch (RuntimeException ex) {
+                logger.warning("auctionhouse: claim " + claimId
+                        + " item cannot be decoded; keeping it in storage");
+                abandon.run();
+                return;
+            }
+            if (!InventoryUtil.grant(player.getInventory(), item)) {
+                abandon.run();
+                return;
+            }
+            // Record settlement BEFORE removing the claim row: if the marker
+            // cannot be persisted, roll the granted item back instead of
+            // letting reconciliation recreate the claim.
+            markClaimSettledWithRetry(claimId).thenCompose(marked -> {
+                if (!Boolean.TRUE.equals(marked)) {
+                    boolean rolledBack = rollbackGrant(player, item, "claim settle rollback");
+                    if (rolledBack) {
+                        abandon.run();
+                        return CompletableFuture.completedFuture(null);
                     }
-                    CompletableFuture<Boolean> step = new CompletableFuture<>();
-                    Runnable release = () -> store.releaseClaimLease(claim.id(), instanceId)
-                            .whenComplete((ignored, error) -> step.complete(false));
-                    Runnable lock = () -> store.lockClaimLease(claim.id(), instanceId)
-                            .whenComplete((ignored, error) -> step.complete(false));
-                    runOnEntity(player, () -> {
-                        ItemStack item;
-                        try {
-                            item = ItemCodec.decode(claim.itemData());
-                        } catch (RuntimeException ex) {
-                            logger.warning("auctionhouse: claim " + claim.id()
-                                    + " item cannot be decoded; keeping it in storage");
-                            release.run();
-                            return;
-                        }
-                        if (!InventoryUtil.grant(player.getInventory(), item)) {
-                            release.run();
-                            return;
-                        }
-                        // Record settlement BEFORE removing the claim row: if the
-                        // marker cannot be persisted, roll the granted item back
-                        // instead of letting reconciliation recreate the claim.
-                        markClaimSettledWithRetry(claim.id()).thenCompose(marked -> {
-                            if (!Boolean.TRUE.equals(marked)) {
-                                boolean rolledBack = rollbackGrant(player, item, "claim settle rollback");
-                                if (rolledBack) {
-                                    release.run();
-                                } else {
-                                    lock.run();
+                    return store.quarantineClaim(claimId)
+                            .handle((quarantined, error) -> {
+                                if (error != null) {
+                                    log("claim quarantine", error);
                                 }
-                                return CompletableFuture.completedFuture(null);
+                                return error == null && Boolean.TRUE.equals(quarantined);
+                            })
+                            .thenApply(quarantined -> {
+                                if (quarantined) {
+                                    claimsInFlight.remove(claimId);
+                                } else {
+                                    // Keep the guard for the process lifetime: the
+                                    // item was granted and neither rollback nor the
+                                    // durable marker worked, so retrying is unsafe.
+                                    logger.severe("auctionhouse: claim " + claimId
+                                            + " was granted but could not be settled or quarantined; "
+                                            + "blocking delivery for this process");
+                                }
+                                step.complete(false);
+                                return null;
+                            });
+                }
+                return store.deleteClaim(claimId)
+                        .handle((deleted, error) -> {
+                            if (error != null) {
+                                log("claim delete", error);
                             }
-                            return store.deleteClaimLeased(claim.id(), instanceId)
-                                    .handle((deleted, error) -> error == null && Boolean.TRUE.equals(deleted))
-                                    .thenCompose(deleted -> {
-                                        if (Boolean.TRUE.equals(deleted)) {
+                            return error == null && Boolean.TRUE.equals(deleted);
+                        })
+                        .thenCompose(deleted -> {
+                            if (Boolean.TRUE.equals(deleted)) {
+                                return finishClaimDelivery(claim).thenApply(ignored -> {
+                                    claimsInFlight.remove(claimId);
+                                    step.complete(true);
+                                    return null;
+                                });
+                            }
+                            boolean rolledBack = rollbackGrant(player, item, "claim delete rollback");
+                            if (rolledBack) {
+                                return store.unmarkClaimSettled(claimId)
+                                        .handle((ignored, error) -> {
+                                            if (error != null) {
+                                                log("claim unmark settled", error);
+                                            }
+                                            return null;
+                                        })
+                                        .thenRun(abandon)
+                                        .thenApply(ignored -> null);
+                            }
+                            // The item could not be taken back; try once more to
+                            // consume the row while the settled marker keeps it
+                            // hidden from reconciliation and owner queries.
+                            return store.deleteClaim(claimId)
+                                    .handle((retry, retryError) -> {
+                                        if (retryError != null) {
+                                            log("claim delete retry", retryError);
+                                        }
+                                        return retryError == null && Boolean.TRUE.equals(retry);
+                                    })
+                                    .thenCompose(retried -> {
+                                        if (Boolean.TRUE.equals(retried)) {
                                             return finishClaimDelivery(claim).thenApply(ignored -> {
+                                                claimsInFlight.remove(claimId);
                                                 step.complete(true);
                                                 return null;
                                             });
                                         }
-                                        boolean rolledBack = rollbackGrant(player, item, "claim delete rollback");
-                                        if (rolledBack) {
-                                            return store.unmarkClaimSettled(claim.id())
-                                                    .handle((ignored, error) -> null)
-                                                    .thenCompose(ignored -> store.releaseClaimLease(
-                                                            claim.id(), instanceId))
-                                                    .whenComplete((ignored, error) -> step.complete(false))
-                                                    .thenApply(ignored -> null);
-                                        }
-                                        // The item could not be taken back; try once more to
-                                        // consume the still-leased row, otherwise lock the lease.
-                                        return store.deleteClaimLeased(claim.id(), instanceId)
-                                                .handle((retry, retryError) -> retryError == null
-                                                        && Boolean.TRUE.equals(retry))
-                                                .thenCompose(retried -> {
-                                                    if (Boolean.TRUE.equals(retried)) {
-                                                        return finishClaimDelivery(claim).thenApply(ignored -> {
-                                                            step.complete(true);
-                                                            return null;
-                                                        });
-                                                    }
-                                                    return store.lockClaimLease(claim.id(), instanceId)
-                                                            .whenComplete((ignored, error) -> step.complete(false))
-                                                            .thenApply(ignored -> null);
-                                                });
+                                        logger.severe("auctionhouse: claim " + claimId
+                                                + " was granted but its row could not be removed; "
+                                                + "the settled marker keeps it hidden");
+                                        claimsInFlight.remove(claimId);
+                                        step.complete(false);
+                                        return CompletableFuture.completedFuture(null);
                                     });
                         });
-                    }, release);
-                    return step;
-                });
+            }).exceptionally(error -> {
+                log("claim delivery", error);
+                // Do not release the guard after an unexpected chain failure:
+                // the item may already have been granted.
+                step.complete(false);
+                return null;
+            });
+        }, abandon);
+        return step;
     }
 
     private CompletableFuture<Boolean> markClaimSettledWithRetry(String claimId) {
@@ -1270,8 +1294,6 @@ public final class AuctionService {
     }
 
     private CompletableFuture<PayoutBatch> deliverPayouts(Player player, UUID ownerId, String ownerName) {
-        long now = clock.getAsLong();
-        long leaseUntil = now + leaseMillis();
         return store.payoutsForOwner(ownerId).thenCompose(payouts -> {
             int[] paidCount = {0};
             double[] paidTotal = {0};
@@ -1281,41 +1303,48 @@ public final class AuctionService {
                 if (wallet == null || !wallet.available()) {
                     return CompletableFuture.completedFuture(null);
                 }
-                return store.leasePayout(payout.id(), ownerId, instanceId, now, leaseUntil)
-                        .thenCompose(leased -> {
-                            if (!Boolean.TRUE.equals(leased)) {
-                                return CompletableFuture.completedFuture(null);
-                            }
-                            return safeDeposit(wallet, ownerId, ownerName, payout.amount())
-                                    .handle((ok, error) -> {
-                                        if (error != null) {
-                                            logger.log(Level.WARNING, "auctionhouse: queued payout failed for "
-                                                    + ownerName + " (" + payout.id() + ")", error);
-                                        }
-                                        return error == null && Boolean.TRUE.equals(ok);
-                                    })
-                                    .thenCompose(paid -> {
-                                        if (!Boolean.TRUE.equals(paid)) {
-                                            return store.releasePayoutLease(payout.id(), instanceId)
-                                                    .thenApply(v -> null);
-                                        }
-                                        return settlePayout(payout, ownerId, ownerName, wallet)
-                                                .whenComplete((settled, settleError) -> {
-                                                    if (settleError != null) {
-                                                        log("payout settle", settleError);
-                                                    }
-                                                    if (Boolean.TRUE.equals(settled)) {
-                                                        paidCount[0]++;
-                                                        paidTotal[0] += payout.amount();
-                                                        byCurrency.merge(payout.currencyId(), payout.amount(), Double::sum);
-                                                    }
-                                                })
-                                                .thenApply(settled -> null);
-                                    });
-                        });
-            }).thenApply(ignored -> {
-                return new PayoutBatch(paidCount[0], paidTotal[0], byCurrency);
-            });
+                String payoutId = payout.id();
+                if (blockedPayouts.contains(payoutId) || !payoutsInFlight.add(payoutId)) {
+                    return CompletableFuture.completedFuture(null);
+                }
+                CompletableFuture<Boolean> deposited;
+                try {
+                    deposited = safeDeposit(wallet, ownerId, ownerName, payout.amount())
+                            .handle((ok, error) -> {
+                                if (error != null) {
+                                    logger.log(Level.WARNING, "auctionhouse: queued payout failed for "
+                                            + ownerName + " (" + payoutId + ")", error);
+                                }
+                                return error == null && Boolean.TRUE.equals(ok);
+                            });
+                } catch (Throwable error) {
+                    log("payout deposit", error);
+                    payoutsInFlight.remove(payoutId);
+                    return CompletableFuture.completedFuture(null);
+                }
+                return deposited.thenCompose(paid -> {
+                    if (!Boolean.TRUE.equals(paid)) {
+                        return CompletableFuture.<Void>completedFuture(null);
+                    }
+                    return settlePayout(payout, ownerId, ownerName, wallet)
+                            .whenComplete((settled, settleError) -> {
+                                if (settleError != null) {
+                                    log("payout settle", settleError);
+                                }
+                                if (Boolean.TRUE.equals(settled)) {
+                                    paidCount[0]++;
+                                    paidTotal[0] += payout.amount();
+                                    byCurrency.merge(payout.currencyId(), payout.amount(), Double::sum);
+                                }
+                            })
+                            .thenApply(settled -> (Void) null);
+                }).whenComplete((ignored, error) -> {
+                    payoutsInFlight.remove(payoutId);
+                    if (error != null) {
+                        log("payout delivery", error);
+                    }
+                });
+            }).thenApply(ignored -> new PayoutBatch(paidCount[0], paidTotal[0], byCurrency));
         });
     }
 
@@ -1323,18 +1352,12 @@ public final class AuctionService {
      * Records a payout as settled before removing the row. If that update
      * fails after the deposit already succeeded, the deposit is withdrawn back
      * when possible so the queued payout can be retried; if the withdraw also
-     * fails, the lease is locked far in the future so the money can never be
-     * paid a second time.
+     * fails, the row is quarantined (state 2) and hidden from owners so the
+     * money can never be paid a second time.
      */
     private CompletableFuture<Boolean> settlePayout(
             AuctionPayout payout, UUID ownerId, String ownerName, CurrencyWallet wallet) {
-        return markPayoutSettledOnce(payout.id())
-                .thenCompose(settled -> {
-                    if (!Boolean.TRUE.equals(settled)) {
-                        return markPayoutSettledOnce(payout.id());
-                    }
-                    return CompletableFuture.completedFuture(true);
-                })
+        return markPayoutSettledWithRetry(payout.id())
                 .thenCompose(settled -> {
                     if (Boolean.TRUE.equals(settled)) {
                         return store.deleteSettledPayout(payout.id())
@@ -1342,11 +1365,14 @@ public final class AuctionService {
                                     if (error != null) {
                                         log("payout delete", error);
                                     } else if (!Boolean.TRUE.equals(deleted)) {
-                                        logger.warning("auctionhouse: paid payout " + payout.id()
-                                                + " was marked settled but not yet deleted");
+                                        // A concurrent sweep may already have removed the
+                                        // settled row; it is still excluded from payment.
+                                        logger.fine("auctionhouse: paid payout " + payout.id()
+                                                + " was already removed");
                                     }
-                                    // Settled rows are filtered out of every query and swept by
-                                    // clearExpiredLeases, so the deposit is recorded exactly once.
+                                    // Settled rows are filtered out of every owner query
+                                    // and swept by deleteSettledPayouts, so the deposit is
+                                    // recorded exactly once.
                                     return true;
                                 });
                     }
@@ -1362,21 +1388,43 @@ public final class AuctionService {
                                 if (Boolean.TRUE.equals(withdrawn)) {
                                     // The deposit was reversed, so the payout row stays queued
                                     // and can be paid again on the next sweep/claim.
-                                    return store.releasePayoutLease(payout.id(), instanceId)
-                                            .handle((ignored, error) -> false);
+                                    return CompletableFuture.completedFuture(false);
                                 }
                                 logger.severe("auctionhouse: payout " + payout.id()
                                         + " was deposited but neither marked settled nor withdrawn; "
-                                        + "locking the lease so it cannot be paid twice");
-                                return store.lockPayoutLease(payout.id(), instanceId)
-                                        .handle((ignored, error) -> true);
+                                        + "quarantining the row so it cannot be paid twice");
+                                return store.quarantinePayout(payout.id())
+                                        .handle((quarantined, error) -> {
+                                            if (error != null) {
+                                                log("payout quarantine", error);
+                                            }
+                                            return error == null && Boolean.TRUE.equals(quarantined);
+                                        })
+                                        .thenApply(quarantined -> {
+                                            if (!quarantined) {
+                                                // Keep the process-local block so this
+                                                // payout is never attempted again while
+                                                // this service is alive.
+                                                blockedPayouts.add(payout.id());
+                                                logger.severe("auctionhouse: payout " + payout.id()
+                                                        + " could not be quarantined; blocking delivery "
+                                                        + "for this process");
+                                            }
+                                            return true;
+                                        });
                             });
                 });
     }
 
+    private CompletableFuture<Boolean> markPayoutSettledWithRetry(String payoutId) {
+        return markPayoutSettledOnce(payoutId).thenCompose(ok -> Boolean.TRUE.equals(ok)
+                ? CompletableFuture.completedFuture(true)
+                : markPayoutSettledOnce(payoutId));
+    }
+
     private CompletableFuture<Boolean> markPayoutSettledOnce(String payoutId) {
         try {
-            return store.markPayoutSettled(payoutId, instanceId, clock.getAsLong())
+            return store.markPayoutSettled(payoutId)
                     .handle((settled, error) -> {
                         if (error != null) {
                             log("payout mark settled", error);

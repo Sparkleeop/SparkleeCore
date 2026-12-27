@@ -146,8 +146,6 @@ class AuctionHouseConfigTest {
         assertTrue(config.formatting().abbreviateNumbers());
         assertEquals(1_000_000.0, config.formatting().abbreviateThreshold(), 1e-9);
         assertEquals(60, config.sync().sweepSeconds());
-        assertEquals(15, config.sync().pollSeconds());
-        assertEquals(120, config.sync().leaseSeconds());
         assertTrue(config.guiIcons().containsKey("currency"));
 
         String text = Files.readString(file);
@@ -157,6 +155,9 @@ class AuctionHouseConfigTest {
         assertTrue(text.contains("categories:\n  enabled: true"), text);
         assertTrue(text.contains("gui:\n  icons:"), text);
         assertTrue(text.contains("sync:\n  sweep-seconds: 60"), text);
+        assertFalse(text.contains("poll-seconds"), "fresh defaults must not contain removed sync keys");
+        assertFalse(text.contains("pending-recovery-seconds"), "fresh defaults must not contain removed sync keys");
+        assertFalse(text.contains("lease-seconds"), "fresh defaults must not contain removed sync keys");
         assertEquals(text, Files.readString(file));
         AuctionHouseConfig.loadOrCreate(file);
         assertEquals(text, Files.readString(file));
@@ -290,10 +291,27 @@ class AuctionHouseConfigTest {
         assertFalse(config.announcements().actionBarEnabled());
         assertEquals(12, config.announcements().throttleSeconds());
         assertFalse(config.formatting().abbreviateNumbers());
-        assertEquals(30, config.sync().sweepSeconds());
-        assertEquals(7, config.sync().pollSeconds());
-        assertEquals(22, config.sync().pendingRecoverySeconds());
-        assertEquals(45, config.sync().leaseSeconds());
+        assertEquals(30, config.sync().sweepSeconds(),
+                "legacy sync keys alongside sweep-seconds load without error and are ignored");
+        String saved = Files.readString(file);
+        assertTrue(saved.contains("poll-seconds: 7"), "existing old config content is not rewritten");
+    }
+
+    @Test
+    void legacySyncKeysWithoutSweepUseDefaultAndAreAcceptedWithoutError() throws Exception {
+        Path file = dataFolder.resolve("legacy-sync/features/auctionhouse.yml");
+        Files.createDirectories(file.getParent());
+        String legacy = "enabled: true\nsync:\n  poll-seconds: 5\n"
+                + "  pending-recovery-seconds: 0\n  lease-seconds: 2\n";
+        Files.writeString(file, legacy);
+
+        AuctionHouseConfig config = AuctionHouseConfig.loadOrCreate(file);
+
+        assertEquals(60, config.sync().sweepSeconds());
+        String saved = Files.readString(file);
+        assertTrue(saved.startsWith(legacy),
+                "legacy sync keys and values are preserved, missing sections are appended normally");
+        assertFalse(saved.contains("sweep-seconds"), "existing sync section is not rewritten");
     }
 
     @Test
@@ -304,7 +322,7 @@ class AuctionHouseConfigTest {
             "webhooks:\n  discord:\n    enabled: true\n    url: \"ftp://example.invalid/hook\"\n",
             "webhooks:\n  discord:\n    enabled: false\n    timeout-seconds: 0\n",
             "sync:\n  sweep-seconds: 0\n",
-            "sync:\n  lease-seconds: 2\n",
+            "sync:\n  sweep-seconds: 3601\n",
             "announcements:\n  action-bar:\n    throttle-seconds: -1\n",
             "formatting:\n  abbreviate-threshold: 0\n",
             "categories:\n  enabled: not-a-boolean\n",

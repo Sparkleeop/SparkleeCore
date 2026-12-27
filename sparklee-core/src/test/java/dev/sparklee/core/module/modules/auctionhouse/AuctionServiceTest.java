@@ -421,6 +421,81 @@ class AuctionServiceTest {
     }
 
     @Test
+    void concurrentBuyerAndSellerCancelHaveExactlyOneWinner() throws Exception {
+        int threads = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        Path raceFolder = dataFolder.resolve("race-cancel");
+        DatabaseService raceDb = new DatabaseService(raceFolder, LOGGER, DatabaseConfig.defaults(),
+                new TestScheduler(pool));
+        try {
+            raceDb.start();
+            AuctionStore raceStore = new AuctionStore(raceDb);
+            await(raceStore.ready());
+            FakeEconomy raceMoney = new FakeEconomy();
+            AuctionService race = new AuctionService(raceStore, raceMoney, new TestScheduler(pool),
+                    new AuctionHouseConfig(1_000_000.0, 100, 2.0, 0.0, 48), LOGGER,
+                    () -> START, () -> List.of());
+
+            for (int round = 0; round < 5; round++) {
+                FakePlayer raceSeller = new FakePlayer("RaceSeller" + round);
+                FakePlayer raceBuyer = new FakePlayer("RaceBuyer" + round);
+                raceMoney.set(raceSeller.id(), 10_000.0).set(raceBuyer.id(), 10_000.0);
+                raceSeller.mainHand(new StubItem("cancel-sword-" + round, 1));
+                SellResult sell = await(race.sell(raceSeller.player(), 100.0));
+                assertEquals(SellOutcome.LISTED, sell.outcome(), sell.error());
+                String listingId = sell.listing().id();
+
+                ExecutorService callers = Executors.newFixedThreadPool(2);
+                try {
+                    CountDownLatch start = new CountDownLatch(1);
+                    Future<BuyResult> buy = callers.submit(() -> {
+                        start.await();
+                        return race.buy(raceBuyer.player(), listingId).get(10, TimeUnit.SECONDS);
+                    });
+                    Future<AuctionService.CancelResult> cancel = callers.submit(() -> {
+                        start.await();
+                        return race.cancel(raceSeller.player(), listingId).get(10, TimeUnit.SECONDS);
+                    });
+                    start.countDown();
+                    BuyResult buyResult = buy.get(15, TimeUnit.SECONDS);
+                    AuctionService.CancelResult cancelResult = cancel.get(15, TimeUnit.SECONDS);
+
+                    boolean bought = buyResult.outcome() == BuyOutcome.BOUGHT;
+                    boolean cancelled = cancelResult.outcome() == CancelOutcome.CANCELLED;
+                    assertEquals(1, (bought ? 1 : 0) + (cancelled ? 1 : 0),
+                            "round " + round + ": buy=" + buyResult.outcome()
+                                    + " cancel=" + cancelResult.outcome());
+                    AuctionListing row = await(raceStore.findListing(listingId)).orElseThrow();
+                    assertEquals(1, raceSeller.countTag("cancel-sword-" + round)
+                                    + raceBuyer.countTag("cancel-sword-" + round),
+                            "exactly one item stack survived the race");
+                    if (bought) {
+                        assertEquals(CancelOutcome.NOT_ACTIVE, cancelResult.outcome());
+                        assertEquals(ListingStatus.SOLD, row.status());
+                        assertEquals(9_900.0, raceMoney.balanceOf(raceBuyer.id()), 1e-9);
+                        assertEquals(10_098.0, raceMoney.balanceOf(raceSeller.id()), 1e-9);
+                    } else {
+                        assertEquals(BuyOutcome.UNAVAILABLE, buyResult.outcome(),
+                                "cancel won before the buyer claimed the listing");
+                        assertEquals(ListingStatus.CANCELLED, row.status());
+                        assertTrue(cancelResult.delivered());
+                        assertEquals(10_000.0, raceMoney.balanceOf(raceBuyer.id()), 1e-9);
+                        assertEquals(9_998.0, raceMoney.balanceOf(raceSeller.id()), 1e-9);
+                    }
+                    assertTrue(await(raceStore.claimsForOwner(raceSeller.id())).isEmpty());
+                    assertTrue(await(raceStore.payoutsForOwner(raceBuyer.id())).isEmpty());
+                    assertTrue(await(raceStore.payoutsForOwner(raceSeller.id())).isEmpty());
+                } finally {
+                    callers.shutdownNow();
+                }
+            }
+        } finally {
+            raceDb.close();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void corruptItemClosesListingAndCreatesSellerClaimWithoutChargingBuyer() throws Exception {
         long now = clock.get();
         AuctionListing broken = new AuctionListing(

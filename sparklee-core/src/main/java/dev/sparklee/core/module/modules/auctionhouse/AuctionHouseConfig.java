@@ -23,7 +23,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 /**
  * Settings from {@code features/auctionhouse.yml}. The legacy v1 keys keep
  * their names and defaults; v2 adds per-currency rules, categories, blacklist,
- * GUI icons, webhooks, announcements, formatting and multi-server timings.
+ * GUI icons, webhooks, announcements, formatting and sweep timing.
  * Missing keys get their commented default appended once, after the whole
  * file has validated so a broken config is never rewritten.
  */
@@ -182,9 +182,8 @@ public final class AuctionHouseConfig {
         if (announcements.throttleSeconds() < 0 || announcements.throttleSeconds() > 3_600) {
             throw new IllegalArgumentException(PREFIX + "announcements.action-bar.throttle-seconds must be between 0 and 3600");
         }
-        if (sync.sweepSeconds() < 1 || sync.pollSeconds() < 1 || sync.pendingRecoverySeconds() < 0
-                || sync.leaseSeconds() < 5) {
-            throw new IllegalArgumentException(PREFIX + "sync timings must be positive (lease-seconds at least 5)");
+        if (sync.sweepSeconds() < 1 || sync.sweepSeconds() > 3_600) {
+            throw new IllegalArgumentException(PREFIX + "sync.sweep-seconds must be between 1 and 3600");
         }
     }
 
@@ -588,21 +587,17 @@ public final class AuctionHouseConfig {
         SyncSettings sync;
         if (yaml.getKeys(false).contains("sync")) {
             ConfigurationSection section = requireSection(yaml, "sync");
+            // Older configs may still carry poll-seconds, pending-recovery-seconds or
+            // lease-seconds; they are intentionally ignored now (single-server only).
             sync = new SyncSettings(
-                    section.isSet("sweep-seconds") ? requireWhole(section.get("sweep-seconds"), "sync.sweep-seconds", 1, 3_600) : 60,
-                    section.isSet("poll-seconds") ? requireWhole(section.get("poll-seconds"), "sync.poll-seconds", 1, 3_600) : 15,
-                    section.isSet("pending-recovery-seconds")
-                            ? requireWhole(section.get("pending-recovery-seconds"), "sync.pending-recovery-seconds", 0, 3_600) : 60,
-                    section.isSet("lease-seconds")
-                            ? requireWhole(section.get("lease-seconds"), "sync.lease-seconds", 5, 3_600) : 120);
+                    section.isSet("sweep-seconds")
+                            ? requireWhole(section.get("sweep-seconds"), "sync.sweep-seconds", 1, 3_600)
+                            : SyncSettings.defaults().sweepSeconds());
         } else {
             sync = SyncSettings.defaults();
-            additions.append("# Periodic sweep, multi-server polling and crash-recovery lease timings (seconds).\n")
+            additions.append("# Periodic single-server sweep interval in seconds.\n")
                     .append("sync:\n")
-                    .append("  sweep-seconds: 60\n")
-                    .append("  poll-seconds: 15\n")
-                    .append("  pending-recovery-seconds: 60\n")
-                    .append("  lease-seconds: 120\n");
+                    .append("  sweep-seconds: 60\n");
         }
 
         AuctionHouseConfig config = new AuctionHouseConfig(

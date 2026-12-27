@@ -21,8 +21,8 @@ import java.util.function.Supplier;
  * currency {@code money}, zero tax and category {@code other}.
  *
  * <p>State changes that decide an ownership race (buy, cancel, expire, paid,
- * sold, claim/payout leases) are single conditional UPDATE statements, so
- * only one caller or server can win.
+ * sold, claim settlement) are conditional UPDATE statements, so only one
+ * caller can win on the single server.
  */
 public final class AuctionStore {
 
@@ -101,9 +101,7 @@ public final class AuctionStore {
                         + "owner_name VARCHAR(64) NOT NULL, "
                         + "item MEDIUMTEXT NOT NULL, "
                         + "reason VARCHAR(32) NOT NULL, "
-                        + "created_at BIGINT NOT NULL, "
-                        + "claimed_by VARCHAR(64), "
-                        + "claim_expires_at BIGINT)",
+                        + "created_at BIGINT NOT NULL)",
                 "CREATE TABLE IF NOT EXISTS " + payoutsTable + " ("
                         + "id VARCHAR(64) NOT NULL PRIMARY KEY, "
                         + "owner_uuid VARCHAR(36) NOT NULL, "
@@ -112,8 +110,6 @@ public final class AuctionStore {
                         + "reason VARCHAR(32) NOT NULL, "
                         + "created_at BIGINT NOT NULL, "
                         + "currency_id VARCHAR(32) NOT NULL DEFAULT 'money', "
-                        + "claimed_by VARCHAR(64), "
-                        + "claim_expires_at BIGINT, "
                         + "settled INT NOT NULL DEFAULT 0)",
                 "CREATE TABLE IF NOT EXISTS " + archiveTable + " ("
                         + "id VARCHAR(96) NOT NULL PRIMARY KEY, "
@@ -153,8 +149,9 @@ public final class AuctionStore {
                         + "created_at BIGINT NOT NULL)");
 
         CompletableFuture<Void> chain = database.migrate("auctionhouse", creates);
-        // Upgrade v1 tables in place. Fresh tables already contain the columns,
+        // Upgrade older tables in place. Fresh tables already contain the columns,
         // so duplicate-column errors are expected and ignored on both SQLite and MySQL.
+        // Databases created by v2 may still carry unused lease columns; they are left untouched.
         List<String> additions = List.of(
                 "ALTER TABLE " + listingsTable + " ADD COLUMN currency_id VARCHAR(32) NOT NULL DEFAULT 'money'",
                 "ALTER TABLE " + listingsTable + " ADD COLUMN tax DOUBLE NOT NULL DEFAULT 0",
@@ -164,11 +161,7 @@ public final class AuctionStore {
                 "ALTER TABLE " + listingsTable + " ADD COLUMN rarity INT NOT NULL DEFAULT 0",
                 "ALTER TABLE " + listingsTable + " ADD COLUMN updated_at BIGINT NOT NULL DEFAULT 0",
                 "ALTER TABLE " + listingsTable + " ADD COLUMN claim_settled INT NOT NULL DEFAULT 0",
-                "ALTER TABLE " + claimsTable + " ADD COLUMN claimed_by VARCHAR(64)",
-                "ALTER TABLE " + claimsTable + " ADD COLUMN claim_expires_at BIGINT",
                 "ALTER TABLE " + payoutsTable + " ADD COLUMN currency_id VARCHAR(32) NOT NULL DEFAULT 'money'",
-                "ALTER TABLE " + payoutsTable + " ADD COLUMN claimed_by VARCHAR(64)",
-                "ALTER TABLE " + payoutsTable + " ADD COLUMN claim_expires_at BIGINT",
                 "ALTER TABLE " + payoutsTable + " ADD COLUMN settled INT NOT NULL DEFAULT 0");
         for (String ddl : additions) {
             chain = chain.thenCompose(ignored -> database.update(ddl)
@@ -193,7 +186,7 @@ public final class AuctionStore {
                     return database.update("INSERT INTO " + schemaTable + " (k, v) VALUES ('version', ?)", version)
                             .handle((changed, error) -> {
                                 if (error != null) {
-                                    // Another server may have inserted the version row first.
+                                    // Idempotent if the version row is already present.
                                     return null;
                                 }
                                 return null;
@@ -492,7 +485,8 @@ public final class AuctionStore {
      */
     public CompletableFuture<Boolean> markClaimSettled(String listingId) {
         return afterSchema(() -> database.update(
-                        "UPDATE " + listingsTable + " SET claim_settled = 1 WHERE id = ?", listingId)
+                        "UPDATE " + listingsTable + " SET claim_settled = 1 WHERE id = ? AND claim_settled = 0",
+                        listingId)
                 .thenCompose(changed -> {
                     if (changed == 1) {
                         return CompletableFuture.completedFuture(true);
@@ -511,9 +505,13 @@ public final class AuctionStore {
         return updateBool("UPDATE " + listingsTable + " SET claim_settled = 0 WHERE id = ? AND claim_settled = 1", listingId);
     }
 
-    /** Whether the backing database is shared across servers (MySQL/MariaDB). */
-    public boolean sharedDatabase() {
-        return database.type() != dev.sparklee.core.database.DatabaseType.SQLITE;
+    /**
+     * Quarantines a claim (state 2) when the item was granted but neither the
+     * settled marker nor its rollback could be persisted, so the claim can never
+     * be granted twice on restart.
+     */
+    public CompletableFuture<Boolean> quarantineClaim(String listingId) {
+        return updateBool("UPDATE " + listingsTable + " SET claim_settled = 2 WHERE id = ? AND claim_settled = 0", listingId);
     }
 
     // ---- recovery transitions -------------------------------------------
@@ -576,10 +574,10 @@ public final class AuctionStore {
     public CompletableFuture<List<AuctionClaim>> claimsForOwner(UUID ownerId) {
         Objects.requireNonNull(ownerId, "ownerId");
         return afterSchema(() -> database.query(
-                "SELECT * FROM " + claimsTable + " WHERE owner_uuid = ? "
-                        + "AND (claim_expires_at IS NULL OR claim_expires_at <> ?) "
-                        + "ORDER BY created_at ASC, id ASC",
-                AuctionStore::mapClaim, ownerId.toString(), Long.MAX_VALUE));
+                "SELECT c.* FROM " + claimsTable + " c LEFT JOIN " + listingsTable + " l ON c.id = l.id "
+                        + "WHERE c.owner_uuid = ? AND (l.id IS NULL OR l.claim_settled = 0) "
+                        + "ORDER BY c.created_at ASC, c.id ASC",
+                AuctionStore::mapClaim, ownerId.toString()));
     }
 
     public CompletableFuture<Optional<AuctionClaim>> findClaim(String id) {
@@ -589,34 +587,6 @@ public final class AuctionStore {
 
     public CompletableFuture<Boolean> deleteClaim(String id) {
         return updateBool("DELETE FROM " + claimsTable + " WHERE id = ?", id);
-    }
-
-    /** Atomically leases one claim to this server; a second server cannot deliver it concurrently. */
-    public CompletableFuture<Boolean> leaseClaim(String id, UUID ownerId, String leaseOwner, long now, long until) {
-        return updateBool("UPDATE " + claimsTable
-                        + " SET claimed_by = ?, claim_expires_at = ? "
-                        + "WHERE id = ? AND owner_uuid = ? AND (claimed_by IS NULL OR claim_expires_at <= ?)",
-                leaseOwner, until, id, ownerId.toString(), now);
-    }
-
-    public CompletableFuture<Boolean> releaseClaimLease(String id, String leaseOwner) {
-        return updateBool("UPDATE " + claimsTable
-                + " SET claimed_by = NULL, claim_expires_at = NULL WHERE id = ? AND claimed_by = ?",
-                id, leaseOwner);
-    }
-
-    public CompletableFuture<Boolean> deleteClaimLeased(String id, String leaseOwner) {
-        return updateBool("DELETE FROM " + claimsTable + " WHERE id = ? AND claimed_by = ?", id, leaseOwner);
-    }
-
-    /**
-     * Holds a claim lease forever when its item was granted but the claim row
-     * could not be consumed or rolled back, so it can never be granted twice.
-     */
-    public CompletableFuture<Boolean> lockClaimLease(String id, String leaseOwner) {
-        return updateBool("UPDATE " + claimsTable
-                        + " SET claim_expires_at = ? WHERE id = ? AND claimed_by = ?",
-                Long.MAX_VALUE, id, leaseOwner);
     }
 
     public CompletableFuture<List<AuctionListing>> listClaimableWithoutClaim() {
@@ -663,9 +633,8 @@ public final class AuctionStore {
         Objects.requireNonNull(ownerId, "ownerId");
         return afterSchema(() -> database.query(
                 "SELECT * FROM " + payoutsTable + " WHERE owner_uuid = ? AND settled = 0 "
-                        + "AND (claim_expires_at IS NULL OR claim_expires_at <> ?) "
                         + "ORDER BY created_at ASC, id ASC",
-                AuctionStore::mapPayout, ownerId.toString(), Long.MAX_VALUE));
+                AuctionStore::mapPayout, ownerId.toString()));
     }
 
     public CompletableFuture<Optional<AuctionPayout>> findPayout(String id) {
@@ -677,67 +646,43 @@ public final class AuctionStore {
         return updateBool("DELETE FROM " + payoutsTable + " WHERE id = ?", id);
     }
 
-    public CompletableFuture<Boolean> leasePayout(String id, UUID ownerId, String leaseOwner, long now, long until) {
-        return updateBool("UPDATE " + payoutsTable
-                        + " SET claimed_by = ?, claim_expires_at = ? "
-                        + "WHERE id = ? AND owner_uuid = ? AND settled = 0 "
-                        + "AND (claimed_by IS NULL OR claim_expires_at <= ?) "
-                        + "AND (claim_expires_at IS NULL OR claim_expires_at <> ?)",
-                leaseOwner, until, id, ownerId.toString(), now, Long.MAX_VALUE);
+    /**
+     * Marks a payout settled (state 1) after its deposit succeeded. Settled rows
+     * are filtered out of owner queries, so a failed delete can never lead to a
+     * second payment. Repeating the call is idempotent: an already-settled or
+     * already-removed row still counts as success.
+     */
+    public CompletableFuture<Boolean> markPayoutSettled(String id) {
+        return afterSchema(() -> database.update(
+                        "UPDATE " + payoutsTable + " SET settled = 1 WHERE id = ? AND settled = 0", id)
+                .thenCompose(changed -> {
+                    if (changed == 1) {
+                        return CompletableFuture.completedFuture(true);
+                    }
+                    return database.queryOne(
+                                    "SELECT settled FROM " + payoutsTable + " WHERE id = ?",
+                                    row -> row.getInt("settled") != 0, id)
+                            .thenApply(found -> found.orElse(true));
+                }));
     }
 
     /**
-     * Marks a payout settled after its deposit succeeded. Settled rows never
-     * appear in owner queries or lease updates again, so a failed delete can
-     * never lead to a second payment when the lease expires.
+     * Quarantines a payout (state 2) when it was deposited but neither settlement
+     * nor the compensation withdraw could be persisted. It stays out of owner
+     * queries so the same payout can never be paid twice on restart.
      */
-    public CompletableFuture<Boolean> markPayoutSettled(String id, String leaseOwner, long now) {
+    public CompletableFuture<Boolean> quarantinePayout(String id) {
         return updateBool("UPDATE " + payoutsTable
-                        + " SET settled = 1, claim_expires_at = ? "
-                        + "WHERE id = ? AND claimed_by = ? AND settled = 0",
-                now + 1, id, leaseOwner);
-    }
-
-    public CompletableFuture<Boolean> releasePayoutLease(String id, String leaseOwner) {
-        return updateBool("UPDATE " + payoutsTable
-                        + " SET claimed_by = NULL, claim_expires_at = NULL "
-                        + "WHERE id = ? AND claimed_by = ? AND settled = 0 "
-                        + "AND (claim_expires_at IS NULL OR claim_expires_at <> ?)",
-                id, leaseOwner, Long.MAX_VALUE);
-    }
-
-    public CompletableFuture<Boolean> deletePayoutLeased(String id, String leaseOwner) {
-        return updateBool("DELETE FROM " + payoutsTable + " WHERE id = ? AND claimed_by = ?", id, leaseOwner);
+                + " SET settled = 2 WHERE id = ? AND settled = 0", id);
     }
 
     public CompletableFuture<Boolean> deleteSettledPayout(String id) {
         return updateBool("DELETE FROM " + payoutsTable + " WHERE id = ? AND settled = 1", id);
     }
 
-    /**
-     * Holds a lease forever for a payout that was paid but whose settled flag
-     * could not be persisted. It stays out of owner queries and expired-lease
-     * cleanup so the same payout can never be deposited twice.
-     */
-    public CompletableFuture<Boolean> lockPayoutLease(String id, String leaseOwner) {
-        return updateBool("UPDATE " + payoutsTable
-                        + " SET claim_expires_at = ? WHERE id = ? AND claimed_by = ? AND settled = 0",
-                Long.MAX_VALUE, id, leaseOwner);
-    }
-
-    public CompletableFuture<Void> clearExpiredLeases(long now) {
-        return afterSchema(() -> database.update(
-                        "UPDATE " + claimsTable + " SET claimed_by = NULL, claim_expires_at = NULL "
-                                + "WHERE claim_expires_at IS NOT NULL AND claim_expires_at <= ?", now)
-                .thenCompose(ignored -> database.update(
-                        "DELETE FROM " + payoutsTable
-                                + " WHERE settled = 1 AND claim_expires_at IS NOT NULL AND claim_expires_at <= ?",
-                        now))
-                .thenCompose(ignored -> database.update(
-                        "UPDATE " + payoutsTable + " SET claimed_by = NULL, claim_expires_at = NULL "
-                                + "WHERE settled = 0 AND claim_expires_at IS NOT NULL AND claim_expires_at <= ?",
-                        now))
-                .thenApply(changed -> null));
+    /** Removes leftover settled payout rows (state 1); quarantined rows (state 2) stay for inspection. */
+    public CompletableFuture<Integer> deleteSettledPayouts() {
+        return afterSchema(() -> database.update("DELETE FROM " + payoutsTable + " WHERE settled = 1"));
     }
 
     // ---- archive --------------------------------------------------------

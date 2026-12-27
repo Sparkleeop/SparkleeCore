@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
@@ -161,7 +165,7 @@ class AuctionV2FailureTest {
         assertEquals(0.0, money.balanceOf(owner.id()), 1e-9, "deposit compensated by atomic withdraw");
         AuctionPayout stillQueued = await(store.findPayout("sale-settle")).orElseThrow();
         assertEquals(75.0, stillQueued.amount(), 1e-9);
-        assertFalse(await(store.payoutsForOwner(owner.id())).isEmpty(), "lease released for retry");
+        assertFalse(await(store.payoutsForOwner(owner.id())).isEmpty(), "payout remains queued for retry");
 
         dropTrigger("fail_payout_settle");
         AuctionService.ClaimResult second = await(service.claims(owner.player()));
@@ -176,7 +180,7 @@ class AuctionV2FailureTest {
     }
 
     @Test
-    void payoutLockWhenSettlementAndCompensationBothFailPreventsDoublePayment() throws Exception {
+    void payoutQuarantineWhenSettlementAndCompensationBothFailPreventsDoublePayment() throws Exception {
         FakePlayer owner = new FakePlayer("Owner");
         money.set(owner.id(), 0);
         await(store.insertPayoutIfAbsent(new AuctionPayout("sale-locked", owner.id(), "Owner", 60,
@@ -190,22 +194,23 @@ class AuctionV2FailureTest {
         assertEquals(1, first.payoutsPaid(), "deposit succeeded, so it is reported once");
         assertEquals(60.0, first.payoutTotal(), 1e-9);
         assertEquals(60.0, money.balanceOf(owner.id()), 1e-9, "deposit succeeded once");
-        assertTrue(await(store.payoutsForOwner(owner.id())).isEmpty(), "locked payout hidden from owner");
+        assertTrue(await(store.payoutsForOwner(owner.id())).isEmpty(), "quarantined payout hidden from owner");
         assertNotNull(await(store.findPayout("sale-locked")).orElse(null));
-        assertFalse(await(store.leasePayout("sale-locked", owner.id(), "other-server",
-                START + 1_000_000_000L, START + 2_000_000_000L)),
-                "locked payout cannot be leased");
-        await(store.clearExpiredLeases(START + 1_000_000_000L));
-        assertFalse(await(store.leasePayout("sale-locked", owner.id(), "third-server",
-                START + 1_000_000_000L, START + 2_000_000_000L)));
+        assertEquals(2, (int) await(database.queryOne(
+                "SELECT settled FROM " + store.payoutsTable() + " WHERE id = 'sale-locked'",
+                row -> row.getInt("settled"))).orElseThrow(), "quarantined row keeps state 2");
+        await(service.sweep());
+        assertNotNull(await(store.findPayout("sale-locked")).orElse(null),
+                "settlement cleanup never removes quarantined rows");
 
         money.failAllWithdraws = false;
         dropTrigger("fail_payout_settle_lock");
         AuctionService.ClaimResult second = await(service.claims(owner.player()));
 
         assertEquals(0, second.payoutsPaid());
-        assertEquals(60.0, money.balanceOf(owner.id()), 1e-9, "no second deposit after lock");
+        assertEquals(60.0, money.balanceOf(owner.id()), 1e-9, "no second deposit after quarantine");
         assertTrue(await(store.claimsForOwner(owner.id())).isEmpty());
+        assertTrue(await(store.payoutsForOwner(owner.id())).isEmpty(), "still hidden after DB recovers");
     }
 
     @Test
@@ -262,5 +267,41 @@ class AuctionV2FailureTest {
         AuctionService.ClaimResult third = await(service.claims(seller.player()));
         assertEquals(0, third.delivered());
         assertEquals(1, seller.countTag("helmet"));
+    }
+
+    @Test
+    void concurrentClaimAndPayoutCollectionDeliversExactlyOnce() throws Exception {
+        FakePlayer owner = new FakePlayer("Owner");
+        money.set(owner.id(), 0);
+        await(store.insertClaimIfAbsent(new AuctionClaim(
+                "race-claim", owner.id(), "Owner", ItemCodec.encode(new StubItem("race-sword", 1)),
+                "EXPIRED", START)));
+        await(store.insertPayoutIfAbsent(new AuctionPayout(
+                "race-payout", owner.id(), "Owner", 25.0, "SALE", START, "money")));
+
+        ExecutorService callers = Executors.newFixedThreadPool(2);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            Future<AuctionService.ClaimResult> first = callers.submit(() -> {
+                start.await();
+                return service.claims(owner.player()).get(10, TimeUnit.SECONDS);
+            });
+            Future<AuctionService.ClaimResult> second = callers.submit(() -> {
+                start.await();
+                return service.claims(owner.player()).get(10, TimeUnit.SECONDS);
+            });
+            start.countDown();
+            AuctionService.ClaimResult resultA = first.get(15, TimeUnit.SECONDS);
+            AuctionService.ClaimResult resultB = second.get(15, TimeUnit.SECONDS);
+
+            assertEquals(1, resultA.delivered() + resultB.delivered(), "claim item granted once");
+            assertEquals(1, resultA.payoutsPaid() + resultB.payoutsPaid(), "payout deposited once");
+            assertEquals(1, owner.countTag("race-sword"));
+            assertEquals(25.0, money.balanceOf(owner.id()), 1e-9);
+            assertTrue(await(store.findClaim("race-claim")).isEmpty());
+            assertTrue(await(store.findPayout("race-payout")).isEmpty());
+        } finally {
+            callers.shutdownNow();
+        }
     }
 }

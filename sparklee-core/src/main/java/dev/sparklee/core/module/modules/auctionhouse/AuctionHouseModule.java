@@ -130,8 +130,7 @@ public final class AuctionHouseModule implements SparkleeModule {
         if (!sweepRunning.compareAndSet(false, true)) {
             return;
         }
-        long interval = store != null && store.sharedDatabase()
-                ? config.sync().pollSeconds() : config.sync().sweepSeconds();
+        long interval = config.sync().sweepSeconds();
         try {
             sweepTask = context.scheduler().scheduleAsyncDelayed(
                     () -> runSweep(context), interval, TimeUnit.SECONDS);
@@ -153,8 +152,7 @@ public final class AuctionHouseModule implements SparkleeModule {
                 return;
             }
             try {
-                long interval = store != null && store.sharedDatabase()
-                        ? config.sync().pollSeconds() : config.sync().sweepSeconds();
+                long interval = config.sync().sweepSeconds();
                 sweepTask = context.scheduler().scheduleAsyncDelayed(
                         () -> runSweep(context), interval, TimeUnit.SECONDS);
             } catch (Throwable ex) {

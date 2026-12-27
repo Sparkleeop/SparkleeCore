@@ -136,80 +136,127 @@ class AuctionStoreV2Test {
     }
 
     @Test
-    void claimsAreLeasedAtomicallyAndExpiredLeasesCanBeRecovered() throws Exception {
-        AuctionClaim claim = new AuctionClaim("c1", SELLER, "Seller", "item", "EXPIRED", START);
-        await(store.insertClaimIfAbsent(claim));
+    void freshSchemaDoesNotCreateLeaseColumns() throws Exception {
+        List<String> claimColumns = await(database.query(
+                "PRAGMA table_info(" + store.claimsTable() + ")", row -> row.getString("name")));
+        List<String> payoutColumns = await(database.query(
+                "PRAGMA table_info(" + store.payoutsTable() + ")", row -> row.getString("name")));
+        assertFalse(claimColumns.contains("claimed_by"), claimColumns.toString());
+        assertFalse(claimColumns.contains("claim_expires_at"), claimColumns.toString());
+        assertFalse(payoutColumns.contains("claimed_by"), payoutColumns.toString());
+        assertFalse(payoutColumns.contains("claim_expires_at"), payoutColumns.toString());
+        assertTrue(claimColumns.contains("item"));
+        assertTrue(payoutColumns.contains("settled"));
+    }
+
+    @Test
+    void existingV2TablesWithLeaseColumnsStillLoadAndPreserveRows() throws Exception {
+        Path oldFolder = dataFolder.resolve("v2-leases");
+        DatabaseService oldDb = new DatabaseService(oldFolder, LOGGER, DatabaseConfig.defaults(), new TestScheduler());
+        oldDb.start();
+        try {
+            String listings = oldDb.table("auctionhouse", "listings");
+            String claims = oldDb.table("auctionhouse", "claims");
+            String payouts = oldDb.table("auctionhouse", "payouts");
+            await(oldDb.migrate("auctionhouse", List.of(
+                    "CREATE TABLE " + listings + " (id VARCHAR(36) NOT NULL PRIMARY KEY, "
+                            + "seller_uuid VARCHAR(36) NOT NULL, seller_name VARCHAR(64) NOT NULL, "
+                            + "item MEDIUMTEXT NOT NULL, price DOUBLE NOT NULL, fee DOUBLE NOT NULL, "
+                            + "created_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, status VARCHAR(16) NOT NULL, "
+                            + "buyer_uuid VARCHAR(36), buyer_name VARCHAR(64), sold_at BIGINT, "
+                            + "currency_id VARCHAR(32) NOT NULL DEFAULT 'money', tax DOUBLE NOT NULL DEFAULT 0, "
+                            + "category VARCHAR(32) NOT NULL DEFAULT 'other', search_text MEDIUMTEXT, "
+                            + "preview_data MEDIUMTEXT, rarity INT NOT NULL DEFAULT 0, "
+                            + "updated_at BIGINT NOT NULL DEFAULT 0, claim_settled INT NOT NULL DEFAULT 0)",
+                    "CREATE TABLE " + claims + " (id VARCHAR(36) NOT NULL PRIMARY KEY, "
+                            + "owner_uuid VARCHAR(36) NOT NULL, owner_name VARCHAR(64) NOT NULL, "
+                            + "item MEDIUMTEXT NOT NULL, reason VARCHAR(32) NOT NULL, created_at BIGINT NOT NULL, "
+                            + "claimed_by VARCHAR(64), claim_expires_at BIGINT)",
+                    "CREATE TABLE " + payouts + " (id VARCHAR(64) NOT NULL PRIMARY KEY, "
+                            + "owner_uuid VARCHAR(36) NOT NULL, owner_name VARCHAR(64) NOT NULL, "
+                            + "amount DOUBLE NOT NULL, reason VARCHAR(32) NOT NULL, created_at BIGINT NOT NULL, "
+                            + "currency_id VARCHAR(32) NOT NULL DEFAULT 'money', "
+                            + "claimed_by VARCHAR(64), claim_expires_at BIGINT, "
+                            + "settled INT NOT NULL DEFAULT 0)")));
+            String item = ItemCodec.encode(new dev.sparklee.core.testsupport.StubItem("legacy", 1));
+            await(oldDb.update("INSERT INTO " + listings + " (id, seller_uuid, seller_name, item, price, fee, "
+                            + "created_at, expires_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "l-v2", SELLER.toString(), "Seller", item, 100.0, 2.0, START, START + 1000, "CANCELLED"));
+            await(oldDb.update("INSERT INTO " + claims + " (id, owner_uuid, owner_name, item, reason, created_at, "
+                            + "claimed_by, claim_expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "l-v2", SELLER.toString(), "Seller", item, "CANCELLED", START, "old-server", START + 1000));
+            await(oldDb.update("INSERT INTO " + payouts + " (id, owner_uuid, owner_name, amount, reason, created_at, "
+                            + "claimed_by, claim_expires_at, settled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "sale-old", BUYER.toString(), "Buyer", 12.5, "REFUND", START, "old-server", START + 1000, 0));
+
+            AuctionStore upgraded = new AuctionStore(oldDb);
+            await(upgraded.ready());
+
+            assertEquals(ListingStatus.CANCELLED, await(upgraded.findListing("l-v2")).orElseThrow().status());
+            assertEquals(List.of("l-v2"), await(upgraded.claimsForOwner(SELLER)).stream()
+                    .map(AuctionClaim::id).toList(), "stale lease metadata is ignored");
+            assertEquals(List.of("sale-old"), await(upgraded.payoutsForOwner(BUYER)).stream()
+                    .map(AuctionPayout::id).toList());
+            assertTrue(await(upgraded.deleteClaim("l-v2")));
+            assertTrue(await(upgraded.deletePayout("sale-old")));
+        } finally {
+            oldDb.close();
+        }
+    }
+
+    @Test
+    void settledAndQuarantinedClaimsStayHiddenFromOwners() throws Exception {
+        await(store.insertListing(new AuctionListing("c1", SELLER, "Seller", "item", 10, 0,
+                START, START + 1000, ListingStatus.CANCELLED, null, null, null)));
+        await(store.insertClaimIfAbsent(new AuctionClaim("c1", SELLER, "Seller", "item", "CANCELLED", START)));
         assertEquals(1, await(store.claimsForOwner(SELLER)).size());
 
-        assertFalse(await(store.leaseClaim("c1", BUYER, "server-a", START, START + 100)),
-                "wrong owner cannot lease");
-        assertTrue(await(store.leaseClaim("c1", SELLER, "server-a", START, START + 100)));
-        assertFalse(await(store.leaseClaim("c1", SELLER, "server-b", START + 50, START + 150)),
-                "an active lease blocks another server");
-        assertTrue(await(store.releaseClaimLease("c1", "server-b")) == false,
-                "only the lease owner can release");
-        assertTrue(await(store.releaseClaimLease("c1", "server-a")));
-        assertTrue(await(store.leaseClaim("c1", SELLER, "server-b", START + 60, START + 160)));
-        await(store.clearExpiredLeases(START + 150));
-        assertFalse(await(store.leaseClaim("c1", SELLER, "server-c", START + 150, START + 250)),
-                "lease is still active before expiry");
-        await(store.clearExpiredLeases(START + 160));
-        assertTrue(await(store.leaseClaim("c1", SELLER, "server-c", START + 160, START + 260)),
-                "expired lease is cleared and re-leasable");
-        assertFalse(await(store.deleteClaimLeased("c1", "server-a")));
-        assertTrue(await(store.deleteClaimLeased("c1", "server-c")));
+        assertTrue(await(store.markClaimSettled("c1")));
+        assertTrue(await(store.isClaimSettled("c1")));
+        assertTrue(await(store.claimsForOwner(SELLER)).isEmpty(), "settled claim hidden from owner");
+        assertTrue(await(store.findClaim("c1")).isPresent(), "row remains for cleanup");
+
+        assertTrue(await(store.unmarkClaimSettled("c1")), "rollback can requeue the claim once");
+        assertFalse(await(store.isClaimSettled("c1")));
+        assertEquals(1, await(store.claimsForOwner(SELLER)).size());
+
+        assertTrue(await(store.quarantineClaim("c1")));
+        assertTrue(await(store.claimsForOwner(SELLER)).isEmpty(), "quarantined claim hidden from owner");
+        assertTrue(await(store.isClaimSettled("c1")), "quarantine still counts as settled");
+        assertFalse(await(store.unmarkClaimSettled("c1")), "quarantine cannot be reset by rollback");
+        assertTrue(await(store.deleteClaim("c1")));
         assertTrue(await(store.claimsForOwner(SELLER)).isEmpty());
     }
 
     @Test
-    void lockedClaimLeaseIsHiddenAndNeverReleasable() throws Exception {
-        await(store.insertListing(new AuctionListing("l1", SELLER, "Seller", "item", 10, 0,
-                START, START + 1000, ListingStatus.CANCELLED, null, null, null)));
-        await(store.insertClaimIfAbsent(new AuctionClaim("l1", SELLER, "Seller", "item", "CANCELLED", START)));
-        assertTrue(await(store.leaseClaim("l1", SELLER, "server-a", START, START + 100)));
-        assertTrue(await(store.lockClaimLease("l1", "server-a")));
-        assertTrue(await(store.claimsForOwner(SELLER)).isEmpty(), "locked orphan claim is hidden from owner");
-        assertTrue(await(store.findClaim("l1")).isPresent(), "row remains for admin inspection");
-        await(store.clearExpiredLeases(Long.MAX_VALUE - 1));
-        assertFalse(await(store.leaseClaim("l1", SELLER, "server-b", Long.MAX_VALUE - 1, Long.MAX_VALUE)),
-                "locked claim can never be leased again");
-        assertTrue(await(store.findClaim("l1")).isPresent());
+    void orphanClaimWithoutListingIsVisibleAndDeletable() throws Exception {
+        await(store.insertClaimIfAbsent(new AuctionClaim("orphan", SELLER, "Seller", "item", "EXPIRED", START)));
+        assertEquals(1, await(store.claimsForOwner(SELLER)).size());
+        assertTrue(await(store.markClaimSettled("orphan")), "missing listing counts as settled for cleanup");
+        assertTrue(await(store.deleteClaim("orphan")));
+        assertTrue(await(store.claimsForOwner(SELLER)).isEmpty());
+        assertTrue(await(store.findClaim("orphan")).isEmpty());
     }
 
     @Test
-    void payoutSettlementExcludesRowFromOwnerAndLeasesEvenIfDeleteFails() throws Exception {
+    void payoutSettlementExcludesRowFromOwnerAndCleanupRemovesOnlySettledRows() throws Exception {
         await(store.insertPayoutIfAbsent(new AuctionPayout("sale-1", SELLER, "Seller", 90.0, "SALE", START, "money")));
         assertEquals(1, await(store.payoutsForOwner(SELLER)).size());
-        assertTrue(await(store.leasePayout("sale-1", SELLER, "server-a", START, START + 100)));
-        assertFalse(await(store.leasePayout("sale-1", SELLER, "server-b", START + 10, START + 110)));
-        assertTrue(await(store.markPayoutSettled("sale-1", "server-a", START)));
+        assertTrue(await(store.markPayoutSettled("sale-1")));
+        assertTrue(await(store.markPayoutSettled("sale-1")), "settlement is idempotent");
         assertTrue(await(store.payoutsForOwner(SELLER)).isEmpty(), "settled payout no longer shown/queued");
-        assertFalse(await(store.leasePayout("sale-1", SELLER, "server-b", START + 1000, START + 2000)),
-                "settled row can never be leased/payable again");
         assertTrue(await(store.deleteSettledPayout("sale-1")));
         assertTrue(await(store.findPayout("sale-1")).isEmpty());
 
-        // Failed delete leaves a settled row; lease cleanup only deletes it, never resets it.
+        // Failed delete leaves a settled row; sweep cleanup deletes only state 1.
         await(store.insertPayoutIfAbsent(new AuctionPayout("sale-2", SELLER, "Seller", 50.0, "SALE", START, "money")));
-        assertTrue(await(store.leasePayout("sale-2", SELLER, "server-a", START, START + 100)));
-        assertTrue(await(store.markPayoutSettled("sale-2", "server-a", START)));
-        assertTrue(await(store.payoutsForOwner(SELLER)).isEmpty());
-        await(store.clearExpiredLeases(START + 10));
-        assertFalse(await(store.leasePayout("sale-2", SELLER, "server-b", START + 10000, START + 20000)));
-        assertTrue(await(store.findPayout("sale-2")).isEmpty(), "sweep removes settled row after expiry window");
-    }
-
-    @Test
-    void lockedPayoutLeaseHidesPaymentForever() throws Exception {
+        assertTrue(await(store.markPayoutSettled("sale-2")));
         await(store.insertPayoutIfAbsent(new AuctionPayout("sale-lock", SELLER, "Seller", 75.0, "SALE", START, "money")));
-        assertTrue(await(store.leasePayout("sale-lock", SELLER, "server-a", START, START + 100)));
-        assertTrue(await(store.lockPayoutLease("sale-lock", "server-a")));
-        assertTrue(await(store.payoutsForOwner(SELLER)).isEmpty());
-        assertFalse(await(store.releasePayoutLease("sale-lock", "server-a")));
-        await(store.clearExpiredLeases(Long.MAX_VALUE - 1));
-        assertFalse(await(store.leasePayout("sale-lock", SELLER, "server-b", Long.MAX_VALUE - 1, Long.MAX_VALUE)),
-                "locked payout can never be leased again");
-        assertTrue(await(store.findPayout("sale-lock")).isPresent());
+        assertTrue(await(store.quarantinePayout("sale-lock")));
+        assertTrue(await(store.payoutsForOwner(SELLER)).isEmpty(), "both states hidden from owner");
+        assertEquals(1, (int) await(store.deleteSettledPayouts()), "only the settled row is swept");
+        assertTrue(await(store.findPayout("sale-2")).isEmpty());
+        assertTrue(await(store.findPayout("sale-lock")).isPresent(), "quarantined row stays for inspection");
     }
 
     @Test

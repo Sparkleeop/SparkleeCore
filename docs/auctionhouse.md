@@ -2,7 +2,9 @@
 
 SparkleeCore's built-in `auctionhouse` module provides a direct-buyout auction
 house for Paper and Folia. It is disabled/enabled like every other built-in
-feature and stores all state in the shared database service.
+feature and is single-server only. Its state is stored through the database
+service: SQLite is the default, while MySQL/MariaDB are supported as ordinary
+standalone storage without cross-server coordination.
 
 ## Enable
 
@@ -19,7 +21,14 @@ Existing v1 keys (`max-price`, `max-listings-per-player`,
 defaults and behaviour. Existing `sparklee_auctionhouse_*` tables are upgraded
 in place: new listing columns are added with safe defaults (`currency_id =
 money`, `tax = 0`, `category = other`) and existing listings, claims and
-payouts remain usable.
+payouts remain usable. Fresh tables do not create any lease columns; databases
+upgraded from older versions that still carry unused lease columns continue to
+work unchanged.
+
+`sync.sweep-seconds` (default `60`) is the only sweep timing setting. Older
+configs that still contain removed multi-server sync keys load without error
+and those keys are ignored; freshly written defaults contain only
+`sync.sweep-seconds`.
 
 ## Commands and permissions
 
@@ -89,7 +98,7 @@ listing's currency before the item leaves the hand. Sale tax is deducted from
 the seller's proceeds. Failed deliveries refund the buyer (immediately or via
 a queued payout) and restore the listing.
 
-## Safety, persistence and multi-server sync
+## Safety, persistence and single-server operation
 
 - **Atomic purchase**: a conditional `ACTIVE -> RESERVED -> PAID -> SOLD`
   state machine and conditional claim updates decide purchase and cancellation
@@ -99,16 +108,24 @@ a queued payout) and restore the listing.
   Cancelled/expired/broken listings create a claim plus a recovery snapshot.
 - **Queued payouts**: seller proceeds, fee refunds and buyer refunds stay in
   `sparklee_auctionhouse_payouts` if a deposit fails and are paid on the next
-  sweep/claims. They are per-currency.
-- **Leased claims/payouts**: each row is leased with a single conditional
-  update before inventory/economy work, so two servers sharing MySQL/MariaDB
-  cannot deliver the same row concurrently. Delivered claims also remove their
-  recovery snapshots so they cannot be recovered a second time.
-- **Shared database polling**: SQLite is the default single-server store;
-  MySQL/MariaDB uses the existing database service. On a shared database,
-  `sync.poll-seconds` sweeps leases, stale in-flight rows, expiry, claim
-  reconciliation and online deliveries; `sync.lease-seconds` controls orphan
-  recovery. On SQLite `sync.sweep-seconds` drives expiry/reconciliation.
+  sweep/claims. They are per-currency. A payout is marked settled before its
+  row is removed, so a failed delete cannot pay it twice; a deposit whose
+  settlement and compensation both fail is quarantined and hidden.
+- **Exactly-once local claims/payouts**: each service instance guards an
+  in-flight claim or payout so concurrent `/ah claims`, joins and sweeps cannot
+  deliver the same row twice. Delivered claims write their durable settled
+  marker before the claim row is removed, and failed row deletion rolls the
+  granted item back. If the item cannot be rolled back, the row is quarantined
+  (state `2`) and hidden from owner queries and claim reconciliation.
+  Delivered claims also remove their recovery snapshots so they cannot be
+  recovered a second time.
+- **Local startup recovery and sweep**: on enabling, the module repairs
+  unfinished `PENDING`/`RESERVED`/`PAID` rows left by a previous run of this
+  server (refunding/claiming as appropriate). On SQLite or standalone
+  MySQL/MariaDB, `sync.sweep-seconds` drives listing expiry, claim
+  reconciliation, settled payout cleanup and online delivery. The module is
+  single-server only: sharing one database between multiple live servers is not
+  supported, and there is no database polling or lease coordination.
 - **Notifications**: purchase, expiry, deletion and recovery notifications
   are queued in `sparklee_auctionhouse_notifications` and delivered on the
   player's next `/ah claims`, join or sweep.
@@ -131,9 +148,10 @@ New tables: `sparklee_auctionhouse_archive`, `sparklee_auctionhouse_logs`,
 
 ## Deliberate scope limits
 
-- Multi-server consistency uses the shared MySQL/MariaDB database (leases,
-  polling and conditional updates); no Redis, RabbitMQ or proxy messaging
-  is used or required.
+- Single-server only: sharing the database between multiple live servers is
+  unsupported. SQLite is the default store and MySQL/MariaDB are ordinary
+  standalone storage; no leases, cross-server polling, Redis, RabbitMQ or
+  proxy messaging are used or required.
 - Third-party auction data importers are not included.
 - PlaceholderAPI-backed currencies are shown as unavailable because they
   cannot guarantee atomic debit/credit.

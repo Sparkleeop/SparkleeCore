@@ -163,14 +163,16 @@ may call it from scheduler tasks.
   title and icon/filler materials; old configs without `menu:` get those
   defaults appended on load. Console `/homes` keeps the plain text reply.
 - `chatformat` (`features/chatformat.yml`): formats player chat through Paper's `AsyncChatEvent` on Paper and Folia using the shared text service. Supports MiniMessage, legacy `&`/`§` codes, `&#RRGGBB` hex, optional PlaceholderAPI placeholders, an optional ordered `permission-formats` list, and `<player>`, `<display_name>`, `<world>`, `<message>`; the message itself is always inserted as plain text.
-- `auctionhouse` (`/ah`, `/auctionhouse`): direct-buyout listings held in the
-  shared database, with multi-currency wallets, per-currency fees/taxes,
-  configurable categories and search/sort, listing limits, blacklist rules,
-  expiry item claims, queued payouts, container previews, per-player
-  stats/history/logs, admin cancel/delete/recovery, optional Discord webhooks
-  and throttled announcements. Needs the `economy` module enabled; settings
-  live in `features/auctionhouse.yml`. See `docs/auctionhouse.md` for commands,
-  currency backends, migration and multi-server behaviour.
+- `auctionhouse` (`/ah`, `/auctionhouse`): single-server direct-buyout listings
+  stored through the database service (SQLite by default; MySQL/MariaDB work as
+  ordinary standalone storage), with multi-currency wallets, per-currency
+  fees/taxes, configurable categories and search/sort, listing limits,
+  blacklist rules, expiry item claims, queued payouts, container previews,
+  per-player stats/history/logs, admin cancel/delete/recovery, optional
+  Discord webhooks and throttled announcements. Needs the `economy` module
+  enabled; settings live in `features/auctionhouse.yml`. See
+  `docs/auctionhouse.md` for commands, currency backends, schema migration and
+  safety behaviour.
 - `kits` (`/kits`, `/kit <name>`, `/kit list`, `/kit reset <player> <kit>`): a
   chest menu and direct command for item kits with per-kit permissions,
   cooldowns, one-time claims and optional console commands. Claim state is
