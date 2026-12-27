@@ -1,0 +1,23 @@
+title: "&6Food"
+icon: { material: COOKED_BEEF, name: "&6Food" }
+items:
+  - { id: apple, slot: 10, display: { material: APPLE, name: "&cApple" }, product: { material: APPLE, amount: 8 }, buy-price: 32, sell-price: 12 }
+  - { id: bread, slot: 11, display: { material: BREAD, name: "&6Bread" }, product: { material: BREAD, amount: 8 }, buy-price: 40, sell-price: 16 }
+  - { id: cooked_beef, slot: 12, display: { material: COOKED_BEEF, name: "&6Steak" }, product: { material: COOKED_BEEF, amount: 8 }, buy-price: 64, sell-price: 24 }
+  - { id: cooked_porkchop, slot: 13, display: { material: COOKED_PORKCHOP, name: "&6Cooked Porkchop" }, product: { material: COOKED_PORKCHOP, amount: 8 }, buy-price: 64, sell-price: 24 }
+  - { id: cooked_chicken, slot: 14, display: { material: COOKED_CHICKEN, name: "&6Cooked Chicken" }, product: { material: COOKED_CHICKEN, amount: 8 }, buy-price: 56, sell-price: 20 }
+  - { id: cooked_mutton, slot: 15, display: { material: COOKED_MUTTON, name: "&6Cooked Mutton" }, product: { material: COOKED_MUTTON, amount: 8 }, buy-price: 56, sell-price: 20 }
+  - { id: cooked_salmon, slot: 16, display: { material: COOKED_SALMON, name: "&6Cooked Salmon" }, product: { material: COOKED_SALMON, amount: 8 }, buy-price: 56, sell-price: 20 }
+  - { id: cooked_cod, slot: 19, display: { material: COOKED_COD, name: "&6Cooked Cod" }, product: { material: COOKED_COD, amount: 8 }, buy-price: 48, sell-price: 16 }
+  - { id: carrot, slot: 20, display: { material: CARROT, name: "&6Carrot" }, product: { material: CARROT, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: potato, slot: 21, display: { material: POTATO, name: "&6Potato" }, product: { material: POTATO, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: baked_potato, slot: 22, display: { material: BAKED_POTATO, name: "&6Baked Potato" }, product: { material: BAKED_POTATO, amount: 8 }, buy-price: 40, sell-price: 12 }
+  - { id: beetroot, slot: 23, display: { material: BEETROOT, name: "&cBeetroot" }, product: { material: BEETROOT, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: melon_slice, slot: 24, display: { material: MELON_SLICE, name: "&aMelon Slice" }, product: { material: MELON_SLICE, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: sweet_berries, slot: 25, display: { material: SWEET_BERRIES, name: "&cSweet Berries" }, product: { material: SWEET_BERRIES, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: cookie, slot: 28, display: { material: COOKIE, name: "&6Cookie" }, product: { material: COOKIE, amount: 8 }, buy-price: 32, sell-price: 10 }
+  - { id: pumpkin_pie, slot: 29, display: { material: PUMPKIN_PIE, name: "&6Pumpkin Pie" }, product: { material: PUMPKIN_PIE, amount: 8 }, buy-price: 56, sell-price: 20 }
+  - { id: cake, slot: 30, display: { material: CAKE, name: "&dCake" }, product: { material: CAKE, amount: 1 }, buy-price: 80, sell-price: 24 }
+  - { id: dried_kelp, slot: 31, display: { material: DRIED_KELP, name: "&aDried Kelp" }, product: { material: DRIED_KELP, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: honey_bottle, slot: 32, display: { material: HONEY_BOTTLE, name: "&6Honey Bottle" }, product: { material: HONEY_BOTTLE, amount: 4 }, buy-price: 64, sell-price: 24 }
+  - { id: golden_apple, slot: 33, display: { material: GOLDEN_APPLE, name: "&6Golden Apple" }, product: { material: GOLDEN_APPLE, amount: 1 }, buy-price: 250, sell-price: 100 }

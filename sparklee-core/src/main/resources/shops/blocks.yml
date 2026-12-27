@@ -1,0 +1,33 @@
+title: "&6Blocks"
+icon: { material: BRICKS, name: "&6Blocks" }
+size: 54
+filler: { material: GRAY_STAINED_GLASS_PANE, name: " " }
+items:
+  - { id: stone, slot: 10, display: { material: STONE, name: "&fStone" }, product: { material: STONE, amount: 16 }, buy-price: 24, sell-price: 12 }
+  - { id: cobblestone, slot: 11, display: { material: COBBLESTONE, name: "&fCobblestone" }, product: { material: COBBLESTONE, amount: 16 }, buy-price: 16, sell-price: 6 }
+  - { id: oak_log, slot: 12, display: { material: OAK_LOG, name: "&fOak Log" }, product: { material: OAK_LOG, amount: 16 }, buy-price: 64, sell-price: 32 }
+  - { id: oak_planks, slot: 13, display: { material: OAK_PLANKS, name: "&fOak Planks" }, product: { material: OAK_PLANKS, amount: 16 }, buy-price: 48, sell-price: 24 }
+  - { id: glass, slot: 14, display: { material: GLASS, name: "&fGlass" }, product: { material: GLASS, amount: 16 }, buy-price: 32, sell-price: 12 }
+  - { id: sand, slot: 15, display: { material: SAND, name: "&fSand" }, product: { material: SAND, amount: 16 }, buy-price: 16, sell-price: 8 }
+  - { id: gravel, slot: 16, display: { material: GRAVEL, name: "&fGravel" }, product: { material: GRAVEL, amount: 16 }, buy-price: 16, sell-price: 8 }
+  - { id: dirt, slot: 19, display: { material: DIRT, name: "&fDirt" }, product: { material: DIRT, amount: 16 }, buy-price: 8, sell-price: 4 }
+  - { id: grass_block, slot: 20, display: { material: GRASS_BLOCK, name: "&aGrass Block" }, product: { material: GRASS_BLOCK, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: sandstone, slot: 21, display: { material: SANDSTONE, name: "&fSandstone" }, product: { material: SANDSTONE, amount: 16 }, buy-price: 32, sell-price: 12 }
+  - { id: stone_bricks, slot: 22, display: { material: STONE_BRICKS, name: "&fStone Bricks" }, product: { material: STONE_BRICKS, amount: 16 }, buy-price: 32, sell-price: 16 }
+  - { id: bricks, slot: 23, display: { material: BRICKS, name: "&cBricks" }, product: { material: BRICKS, amount: 16 }, buy-price: 64, sell-price: 24 }
+  - { id: white_wool, slot: 24, display: { material: WHITE_WOOL, name: "&fWhite Wool" }, product: { material: WHITE_WOOL, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: terracotta, slot: 25, display: { material: TERRACOTTA, name: "&6Terracotta" }, product: { material: TERRACOTTA, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: clay, slot: 28, display: { material: CLAY, name: "&fClay" }, product: { material: CLAY, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: moss_block, slot: 29, display: { material: MOSS_BLOCK, name: "&aMoss Block" }, product: { material: MOSS_BLOCK, amount: 8 }, buy-price: 40, sell-price: 12 }
+  - { id: mud, slot: 30, display: { material: MUD, name: "&7Mud" }, product: { material: MUD, amount: 8 }, buy-price: 16, sell-price: 6 }
+  - { id: quartz_block, slot: 31, display: { material: QUARTZ_BLOCK, name: "&fQuartz Block" }, product: { material: QUARTZ_BLOCK, amount: 8 }, buy-price: 120, sell-price: 40 }
+  - { id: prismarine, slot: 32, display: { material: PRISMARINE, name: "&3Prismarine" }, product: { material: PRISMARINE, amount: 8 }, buy-price: 96, sell-price: 32 }
+  - { id: sea_lantern, slot: 33, display: { material: SEA_LANTERN, name: "&bSea Lantern" }, product: { material: SEA_LANTERN, amount: 8 }, buy-price: 240, sell-price: 80 }
+  - { id: basalt, slot: 34, display: { material: BASALT, name: "&8Basalt" }, product: { material: BASALT, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: blackstone, slot: 37, page: 2, display: { material: BLACKSTONE, name: "&8Blackstone" }, product: { material: BLACKSTONE, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: obsidian, slot: 38, page: 2, display: { material: OBSIDIAN, name: "&5Obsidian" }, product: { material: OBSIDIAN, amount: 4 }, buy-price: 200, sell-price: 80 }
+  - { id: netherrack, slot: 39, page: 2, display: { material: NETHERRACK, name: "&cNetherrack" }, product: { material: NETHERRACK, amount: 16 }, buy-price: 16, sell-price: 6 }
+  - { id: soul_sand, slot: 40, page: 2, display: { material: SOUL_SAND, name: "&8Soul Sand" }, product: { material: SOUL_SAND, amount: 16 }, buy-price: 64, sell-price: 24 }
+  - { id: deepslate, slot: 41, page: 2, display: { material: DEEPSLATE, name: "&8Deepslate" }, product: { material: DEEPSLATE, amount: 16 }, buy-price: 32, sell-price: 12 }
+  - { id: honey_block, slot: 42, page: 2, display: { material: HONEY_BLOCK, name: "&6Honey Block" }, product: { material: HONEY_BLOCK, amount: 4 }, buy-price: 120, sell-price: 40 }
+  - { id: bamboo_block, slot: 43, page: 2, display: { material: BAMBOO_BLOCK, name: "&aBamboo Block" }, product: { material: BAMBOO_BLOCK, amount: 8 }, buy-price: 48, sell-price: 16 }

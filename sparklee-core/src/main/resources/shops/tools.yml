@@ -1,0 +1,21 @@
+title: "&6Tools & Combat"
+icon: { material: DIAMOND_PICKAXE, name: "&6Tools & Combat" }
+items:
+  - { id: iron_pickaxe, slot: 10, display: { material: IRON_PICKAXE, name: "&fIron Pickaxe" }, product: { material: IRON_PICKAXE, amount: 1 }, buy-price: 240, sell-price: 80 }
+  - { id: iron_axe, slot: 11, display: { material: IRON_AXE, name: "&fIron Axe" }, product: { material: IRON_AXE, amount: 1 }, buy-price: 240, sell-price: 80 }
+  - { id: iron_shovel, slot: 12, display: { material: IRON_SHOVEL, name: "&fIron Shovel" }, product: { material: IRON_SHOVEL, amount: 1 }, buy-price: 120, sell-price: 40 }
+  - { id: iron_sword, slot: 13, display: { material: IRON_SWORD, name: "&fIron Sword" }, product: { material: IRON_SWORD, amount: 1 }, buy-price: 200, sell-price: 64 }
+  - { id: iron_helmet, slot: 14, display: { material: IRON_HELMET, name: "&fIron Helmet" }, product: { material: IRON_HELMET, amount: 1 }, buy-price: 200, sell-price: 64 }
+  - { id: iron_chestplate, slot: 15, display: { material: IRON_CHESTPLATE, name: "&fIron Chestplate" }, product: { material: IRON_CHESTPLATE, amount: 1 }, buy-price: 320, sell-price: 100 }
+  - { id: iron_leggings, slot: 16, display: { material: IRON_LEGGINGS, name: "&fIron Leggings" }, product: { material: IRON_LEGGINGS, amount: 1 }, buy-price: 280, sell-price: 90 }
+  - { id: iron_boots, slot: 19, display: { material: IRON_BOOTS, name: "&fIron Boots" }, product: { material: IRON_BOOTS, amount: 1 }, buy-price: 180, sell-price: 60 }
+  - { id: diamond_pickaxe, slot: 20, display: { material: DIAMOND_PICKAXE, name: "&bDiamond Pickaxe", lore: ["&7Fortune III, Unbreaking III"] }, product: { material: DIAMOND_PICKAXE, amount: 1, enchantments: { unbreaking: 3, fortune: 3 } }, buy-price: 1200, sell-price: 360 }
+  - { id: diamond_axe, slot: 21, display: { material: DIAMOND_AXE, name: "&bDiamond Axe" }, product: { material: DIAMOND_AXE, amount: 1 }, buy-price: 1000, sell-price: 300 }
+  - { id: diamond_sword, slot: 22, display: { material: DIAMOND_SWORD, name: "&bDiamond Sword" }, product: { material: DIAMOND_SWORD, amount: 1 }, buy-price: 1300, sell-price: 400 }
+  - { id: bow, slot: 23, display: { material: BOW, name: "&6Bow" }, product: { material: BOW, amount: 1 }, buy-price: 300, sell-price: 80 }
+  - { id: arrow, slot: 24, display: { material: ARROW, name: "&fArrow" }, product: { material: ARROW, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: shield, slot: 25, display: { material: SHIELD, name: "&6Shield" }, product: { material: SHIELD, amount: 1 }, buy-price: 200, sell-price: 60 }
+  - { id: torch, slot: 28, display: { material: TORCH, name: "&eTorch" }, product: { material: TORCH, amount: 16 }, buy-price: 32, sell-price: 12 }
+  - { id: flint_and_steel, slot: 29, display: { material: FLINT_AND_STEEL, name: "&fFlint and Steel" }, product: { material: FLINT_AND_STEEL, amount: 1 }, buy-price: 120, sell-price: 32 }
+  - { id: ladder, slot: 30, display: { material: LADDER, name: "&6Ladder" }, product: { material: LADDER, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: leather_cap, slot: 31, display: { material: LEATHER_HELMET, name: "&6Leather Cap" }, product: { material: LEATHER_HELMET, amount: 1, color: "#8B4513" }, buy-price: 80, sell-price: 24 }

@@ -1,0 +1,23 @@
+title: "&6Farming"
+icon: { material: WHEAT, name: "&6Farming" }
+items:
+  - { id: wheat_seeds, slot: 10, display: { material: WHEAT_SEEDS, name: "&aWheat Seeds" }, product: { material: WHEAT_SEEDS, amount: 16 }, buy-price: 16, sell-price: 4 }
+  - { id: wheat, slot: 11, display: { material: WHEAT, name: "&eWheat" }, product: { material: WHEAT, amount: 16 }, buy-price: 64, sell-price: 24 }
+  - { id: sugar_cane, slot: 12, display: { material: SUGAR_CANE, name: "&aSugar Cane" }, product: { material: SUGAR_CANE, amount: 8 }, buy-price: 32, sell-price: 12 }
+  - { id: pumpkin, slot: 13, display: { material: PUMPKIN, name: "&6Pumpkin" }, product: { material: PUMPKIN, amount: 8 }, buy-price: 48, sell-price: 16 }
+  - { id: melon, slot: 14, display: { material: MELON, name: "&aMelon" }, product: { material: MELON, amount: 8 }, buy-price: 48, sell-price: 16 }
+  - { id: bamboo, slot: 15, display: { material: BAMBOO, name: "&aBamboo" }, product: { material: BAMBOO, amount: 16 }, buy-price: 32, sell-price: 8 }
+  - { id: cactus, slot: 16, display: { material: CACTUS, name: "&aCactus" }, product: { material: CACTUS, amount: 8 }, buy-price: 32, sell-price: 8 }
+  - { id: kelp, slot: 19, display: { material: KELP, name: "&aKelp" }, product: { material: KELP, amount: 16 }, buy-price: 32, sell-price: 8 }
+  - { id: cocoa_beans, slot: 20, display: { material: COCOA_BEANS, name: "&6Cocoa Beans" }, product: { material: COCOA_BEANS, amount: 8 }, buy-price: 32, sell-price: 10 }
+  - { id: nether_wart, slot: 21, display: { material: NETHER_WART, name: "&cNether Wart" }, product: { material: NETHER_WART, amount: 8 }, buy-price: 64, sell-price: 20 }
+  - { id: brown_mushroom, slot: 22, display: { material: BROWN_MUSHROOM, name: "&6Brown Mushroom" }, product: { material: BROWN_MUSHROOM, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: red_mushroom, slot: 23, display: { material: RED_MUSHROOM, name: "&cRed Mushroom" }, product: { material: RED_MUSHROOM, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: egg, slot: 24, display: { material: EGG, name: "&fEgg" }, product: { material: EGG, amount: 8 }, buy-price: 24, sell-price: 8 }
+  - { id: feather, slot: 25, display: { material: FEATHER, name: "&fFeather" }, product: { material: FEATHER, amount: 8 }, buy-price: 24, sell-price: 6 }
+  - { id: leather, slot: 28, display: { material: LEATHER, name: "&6Leather" }, product: { material: LEATHER, amount: 8 }, buy-price: 48, sell-price: 16 }
+  - { id: bone_meal, slot: 29, display: { material: BONE_MEAL, name: "&fBone Meal" }, product: { material: BONE_MEAL, amount: 16 }, buy-price: 32, sell-price: 10 }
+  - { id: oak_sapling, slot: 30, display: { material: OAK_SAPLING, name: "&aOak Sapling" }, product: { material: OAK_SAPLING, amount: 4 }, buy-price: 40, sell-price: 12 }
+  - { id: spruce_sapling, slot: 31, display: { material: SPRUCE_SAPLING, name: "&2Spruce Sapling" }, product: { material: SPRUCE_SAPLING, amount: 4 }, buy-price: 40, sell-price: 12 }
+  - { id: composter, slot: 32, display: { material: COMPOSTER, name: "&6Composter" }, product: { material: COMPOSTER, amount: 1 }, buy-price: 60, sell-price: 20 }
+  - { id: shears, slot: 33, display: { material: SHEARS, name: "&fShears" }, product: { material: SHEARS, amount: 1 }, buy-price: 80, sell-price: 30 }

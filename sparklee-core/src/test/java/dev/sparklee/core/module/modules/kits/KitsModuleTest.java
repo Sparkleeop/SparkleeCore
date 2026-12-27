@@ -93,8 +93,8 @@ class KitsModuleTest {
     void registryAppendsKitsAfterExistingModules() {
         List<ModuleDefinition> definitions = ModuleRegistry.builtIns();
         List<String> ids = definitions.stream().map(ModuleDefinition::id).toList();
-        assertTrue(ids.indexOf(KitsModule.ID) > ids.indexOf(AuctionHouseModule.ID), ids.toString());
-        assertEquals(ids.size() - 1, ids.indexOf(KitsModule.ID), "kits is appended after existing entries");
+        assertTrue(ids.indexOf(KitsModule.ID) > ids.indexOf(AuctionHouseModule.ID),
+                "kits remains after auctionhouse; later modules may be appended after it: " + ids);
         ModuleDefinition definition = definitions.stream()
                 .filter(candidate -> candidate.id().equals(KitsModule.ID))
                 .findFirst().orElseThrow();

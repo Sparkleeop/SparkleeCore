@@ -179,6 +179,14 @@ may call it from scheduler tasks.
   enchantments/item meta, commands, cooldown, one-time, permission, optional
   order/slot); the file ships commented example docs and `kits: {}`, so no kit
   grants items until one is configured.
+- `shop` (`/shop`, `/sell`, `/sellgui`, `/worth`): configurable chest-menu shops
+  with bundled `blocks`, `food`, `farming`, `ores`, `redstone` and `tools`
+  shops (generated under `plugins/SparkleeCore/shops/`), buy/sell caps,
+  permissions, per-player GLOBAL/SHOP/ITEM BUY/SELL price modifiers stored in
+  the shared database, a sell GUI with safe confirm/cancel/close handling and
+  an async append-only transaction log. Needs the `economy` module; settings
+  live in `features/shop.yml`. See `docs/shop.md` for commands, schema,
+  modifiers, reload and threading behaviour.
 
 ## Slice 1 scope
 

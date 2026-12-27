@@ -1,0 +1,21 @@
+title: "&6Ores"
+icon: { material: DIAMOND, name: "&6Ores" }
+items:
+  - { id: coal, slot: 10, display: { material: COAL, name: "&8Coal" }, product: { material: COAL, amount: 16 }, buy-price: 48, sell-price: 20 }
+  - { id: charcoal, slot: 11, display: { material: CHARCOAL, name: "&8Charcoal" }, product: { material: CHARCOAL, amount: 16 }, buy-price: 48, sell-price: 16 }
+  - { id: raw_iron, slot: 12, display: { material: RAW_IRON, name: "&fRaw Iron" }, product: { material: RAW_IRON, amount: 8 }, buy-price: 80, sell-price: 32 }
+  - { id: iron_ingot, slot: 13, display: { material: IRON_INGOT, name: "&fIron Ingot" }, product: { material: IRON_INGOT, amount: 8 }, buy-price: 120, sell-price: 48 }
+  - { id: raw_copper, slot: 14, display: { material: RAW_COPPER, name: "&6Raw Copper" }, product: { material: RAW_COPPER, amount: 8 }, buy-price: 48, sell-price: 16 }
+  - { id: copper_ingot, slot: 15, display: { material: COPPER_INGOT, name: "&6Copper Ingot" }, product: { material: COPPER_INGOT, amount: 8 }, buy-price: 64, sell-price: 24 }
+  - { id: raw_gold, slot: 16, display: { material: RAW_GOLD, name: "&eRaw Gold" }, product: { material: RAW_GOLD, amount: 8 }, buy-price: 160, sell-price: 64 }
+  - { id: gold_ingot, slot: 19, display: { material: GOLD_INGOT, name: "&6Gold Ingot" }, product: { material: GOLD_INGOT, amount: 8 }, buy-price: 240, sell-price: 96 }
+  - { id: lapis_lazuli, slot: 20, display: { material: LAPIS_LAZULI, name: "&9Lapis Lazuli" }, product: { material: LAPIS_LAZULI, amount: 8 }, buy-price: 96, sell-price: 32 }
+  - { id: diamond, slot: 21, display: { material: DIAMOND, name: "&bDiamond" }, product: { material: DIAMOND, amount: 1 }, buy-price: 400, sell-price: 160 }
+  - { id: emerald, slot: 22, display: { material: EMERALD, name: "&aEmerald" }, product: { material: EMERALD, amount: 1 }, buy-price: 360, sell-price: 140 }
+  - { id: quartz, slot: 23, display: { material: QUARTZ, name: "&fQuartz" }, product: { material: QUARTZ, amount: 8 }, buy-price: 96, sell-price: 32 }
+  - { id: amethyst_shard, slot: 24, display: { material: AMETHYST_SHARD, name: "&dAmethyst Shard" }, product: { material: AMETHYST_SHARD, amount: 8 }, buy-price: 96, sell-price: 32 }
+  - { id: netherite_scrap, slot: 25, display: { material: NETHERITE_SCRAP, name: "&4Netherite Scrap" }, product: { material: NETHERITE_SCRAP, amount: 1 }, buy-price: 600, sell-price: 240 }
+  - { id: ancient_debris, slot: 28, display: { material: ANCIENT_DEBRIS, name: "&4Ancient Debris" }, product: { material: ANCIENT_DEBRIS, amount: 1 }, buy-price: 900, sell-price: 360 }
+  - { id: coal_block, slot: 29, display: { material: COAL_BLOCK, name: "&8Block of Coal" }, product: { material: COAL_BLOCK, amount: 1 }, buy-price: 400, sell-price: 160 }
+  - { id: iron_block, slot: 30, display: { material: IRON_BLOCK, name: "&fBlock of Iron" }, product: { material: IRON_BLOCK, amount: 1 }, buy-price: 900, sell-price: 360 }
+  - { id: diamond_block, slot: 31, display: { material: DIAMOND_BLOCK, name: "&bBlock of Diamond" }, product: { material: DIAMOND_BLOCK, amount: 1 }, buy-price: 3200, sell-price: 1400 }
