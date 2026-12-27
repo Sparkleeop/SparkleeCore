@@ -102,8 +102,8 @@ commands:
     usage: /eco <give|take|set> <player> <amount>
     permission: sparklee.economy.admin
   auctionhouse:
-    description: Open the auction house or manage your listings and claims.
-    usage: /ah [browse|sell <price>|claims|help]
+    description: Open the auction house, sell items, claim storage and view auction tools.
+    usage: /ah [browse|sell <price> [currency]|claims|search|sort|category|currency|myitems|stats|history|logs|archive|admin]
     aliases: [ah]
     permission: sparklee.auctionhouse.use
   kits:
@@ -149,11 +149,23 @@ permissions:
     description: Allows using /eco.
     default: op
   sparklee.auctionhouse.use:
-    description: Allows using /auctionhouse (alias /ah).
+    description: Allows using /auctionhouse (alias /ah) and the auction house menus.
     default: true
   sparklee.kits.use:
     description: Allows using /kits and /kit.
     default: true
   sparklee.kits.admin:
     description: Allows resetting a player's kit claim with /kit reset <player> <kit>.
+    default: op
+  sparklee.auctionhouse.stats:
+    description: Allows viewing personal auction statistics.
+    default: true
+  sparklee.auctionhouse.history:
+    description: Allows viewing personal sold history.
+    default: true
+  sparklee.auctionhouse.logs:
+    description: Allows viewing personal auction action logs.
+    default: true
+  sparklee.auctionhouse.admin:
+    description: Allows staff listing cancel/delete/recovery and the global action log.
     default: op

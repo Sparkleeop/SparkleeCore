@@ -30,7 +30,6 @@ public final class AuctionHouseModule implements SparkleeModule {
 
     public static final String ID = "auctionhouse";
     private static final List<String> COMMANDS = List.of("auctionhouse");
-    private static final long SWEEP_SECONDS = 60L;
 
     private AuctionHouseConfig config;
     private AuctionStore store;
@@ -70,7 +69,16 @@ public final class AuctionHouseModule implements SparkleeModule {
 
         Messages messages = text.bundle(ID);
         store = new AuctionStore(database);
-        service = new AuctionService(store, economyService, context.scheduler(), config, context.logger());
+        CurrencyRegistry currencies = CurrencyRegistry.from(
+                config, economyService, database, context.logger());
+        WebhookNotifier webhook = new WebhookNotifier(
+                config.webhook(), messages, context.scheduler(), context.logger());
+        ActionBarAnnouncer announcer = new ActionBarAnnouncer(
+                config.announcements(), messages, context.scheduler(), System::currentTimeMillis);
+        service = new AuctionService(store, currencies, context.scheduler(), config, context.logger(),
+                System::currentTimeMillis,
+                () -> Bukkit.getServer() == null ? List.of() : Bukkit.getOnlinePlayers(),
+                webhook, announcer, messages);
         AuctionGuiController gui = new AuctionGuiController(
                 service, messages, context.scheduler(), context.logger(), new AuctionMenuView(messages, service));
         commands = new AuctionHouseCommands(
@@ -83,7 +91,8 @@ public final class AuctionHouseModule implements SparkleeModule {
         context.logger().info("auctionhouse enabled (provider " + economyService.id()
                 + ", max listings " + config.maxListingsPerPlayer()
                 + ", fee " + config.listingFeePercent() + "% + " + config.listingFeeFlat()
-                + ", duration " + config.durationHours() + "h)");
+                + ", duration " + config.durationHours() + "h), currencies "
+                + String.join(", ", currencies.wallets().keySet()));
 
         service.recover().whenComplete((ignored, error) -> {
             if (error != null) {
@@ -121,9 +130,11 @@ public final class AuctionHouseModule implements SparkleeModule {
         if (!sweepRunning.compareAndSet(false, true)) {
             return;
         }
+        long interval = store != null && store.sharedDatabase()
+                ? config.sync().pollSeconds() : config.sync().sweepSeconds();
         try {
             sweepTask = context.scheduler().scheduleAsyncDelayed(
-                    () -> runSweep(context), SWEEP_SECONDS, TimeUnit.SECONDS);
+                    () -> runSweep(context), interval, TimeUnit.SECONDS);
         } catch (Throwable ex) {
             sweepRunning.set(false);
             context.logger().log(Level.WARNING, "auctionhouse: could not schedule expiry sweep", ex);
@@ -142,8 +153,10 @@ public final class AuctionHouseModule implements SparkleeModule {
                 return;
             }
             try {
+                long interval = store != null && store.sharedDatabase()
+                        ? config.sync().pollSeconds() : config.sync().sweepSeconds();
                 sweepTask = context.scheduler().scheduleAsyncDelayed(
-                        () -> runSweep(context), SWEEP_SECONDS, TimeUnit.SECONDS);
+                        () -> runSweep(context), interval, TimeUnit.SECONDS);
             } catch (Throwable ex) {
                 sweepRunning.set(false);
                 context.logger().log(Level.WARNING, "auctionhouse: could not reschedule expiry sweep", ex);

@@ -14,12 +14,15 @@ import java.util.function.Consumer;
 final class FakeEconomy implements MoneyProvider {
 
     private final Map<UUID, Double> balances = new ConcurrentHashMap<>();
+    private volatile String providerId = "fake";
     private final Set<UUID> failingDeposits = ConcurrentHashMap.newKeySet();
     final AtomicInteger depositCalls = new AtomicInteger();
     final AtomicInteger withdrawCalls = new AtomicInteger();
     volatile boolean failAllDeposits;
     volatile boolean failAllWithdraws;
     volatile Consumer<UUID> afterWithdraw = account -> {
+    };
+    volatile Consumer<UUID> afterDeposit = account -> {
     };
 
     FakeEconomy set(UUID account, double balance) {
@@ -41,9 +44,14 @@ final class FakeEconomy implements MoneyProvider {
         return this;
     }
 
+    FakeEconomy id(String id) {
+        this.providerId = id;
+        return this;
+    }
+
     @Override
     public String id() {
-        return "fake";
+        return providerId;
     }
 
     @Override
@@ -71,6 +79,7 @@ final class FakeEconomy implements MoneyProvider {
             return CompletableFuture.completedFuture(false);
         }
         balances.merge(account, amount, Double::sum);
+        afterDeposit.accept(account);
         return CompletableFuture.completedFuture(true);
     }
 

@@ -41,6 +41,40 @@ final class InventoryUtil {
         return capacity >= item.getAmount();
     }
 
+    /** Removes up to {@code item}'s amount of similar stacks; used to roll back a delivery that could not be recorded. */
+    static boolean remove(Inventory inventory, ItemStack item) {
+        if (inventory == null || item == null || item.isEmpty() || item.getAmount() <= 0) {
+            return false;
+        }
+        int needed = item.getAmount();
+        int available = 0;
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            ItemStack current = inventory.getItem(slot);
+            if (current != null && !current.isEmpty() && current.isSimilar(item)) {
+                available += current.getAmount();
+            }
+        }
+        if (available < needed) {
+            return false;
+        }
+        for (int slot = 0; slot < inventory.getSize() && needed > 0; slot++) {
+            ItemStack current = inventory.getItem(slot);
+            if (current == null || current.isEmpty() || !current.isSimilar(item)) {
+                continue;
+            }
+            int take = Math.min(needed, current.getAmount());
+            if (take >= current.getAmount()) {
+                inventory.setItem(slot, null);
+            } else {
+                ItemStack remainder = current.clone();
+                remainder.setAmount(current.getAmount() - take);
+                inventory.setItem(slot, remainder);
+            }
+            needed -= take;
+        }
+        return needed == 0;
+    }
+
     /** Adds {@code item} to {@code inventory}; true only when the whole stack fit. */
     static boolean grant(Inventory inventory, ItemStack item) {
         if (inventory == null || item == null || item.isEmpty() || item.getAmount() <= 0) {

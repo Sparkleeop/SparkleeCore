@@ -2,19 +2,26 @@ package dev.sparklee.core.module.modules.auctionhouse;
 
 import dev.sparklee.api.scheduler.SparkleeScheduler;
 import dev.sparklee.core.text.Messages;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 
 /**
- * Bukkit listeners for auction GUI clicks and player join delivery.
+ * Bukkit listeners for auction GUI clicks/right-click preview, search input
+ * via chat, sign and anvil, and player join delivery.
  *
  * <p>All menu clicks are cancelled, so nothing can be taken out of or moved
  * into an auction menu; only top-inventory clicks are routed to the controller.
@@ -57,6 +64,9 @@ public final class AuctionListeners implements Listener {
         if (rawSlot < 0 || rawSlot >= top.getSize()) {
             return;
         }
+        if (event.isRightClick() && gui.handleRightClick(player, holder.menu(), rawSlot)) {
+            return;
+        }
         gui.handleClick(player, holder.menu(), rawSlot);
     }
 
@@ -65,6 +75,57 @@ public final class AuctionListeners implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof AuctionMenuHolder) {
             event.setCancelled(true);
         }
+    }
+
+    /** Search text typed in chat. Runs async on Paper; the controller hops to the entity thread. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent event) {
+        Player player = event.getPlayer();
+        if (!gui.inputManager().hasPending(player)) {
+            return;
+        }
+        String text = SearchInputManager.plain(event.message());
+        if (gui.inputManager().handleChat(player, text)) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Completed sign search prompt (virtual sign or any sign while a session is pending). */
+    @EventHandler(ignoreCancelled = true)
+    public void onSignChange(SignChangeEvent event) {
+        Player player = event.getPlayer();
+        if (!gui.inputManager().hasPending(player)) {
+            return;
+        }
+        event.setCancelled(true);
+        gui.inputManager().completeSign(player, event.getLines());
+    }
+
+    /** Live anvil rename text while a search anvil is open. */
+    @EventHandler
+    public void onPrepareAnvil(PrepareAnvilEvent event) {
+        if (!(event.getView().getPlayer() instanceof Player player)) {
+            return;
+        }
+        if (gui.inputManager().hasPending(player)) {
+            gui.inputManager().recordAnvilText(player, event.getView().getRenameText());
+        }
+    }
+
+    /** Anvil close completes the pending search with the typed text. */
+    @EventHandler
+    public void onInventoryClose(InventoryCloseEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) {
+            return;
+        }
+        if (gui.inputManager().hasPending(player)) {
+            gui.inputManager().handleAnvilClose(player, event.getView());
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        gui.inputManager().cancel(event.getPlayer());
     }
 
     @EventHandler

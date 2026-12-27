@@ -40,6 +40,15 @@ public final class EconomyService implements MoneyProvider {
         return active.get() != null;
     }
 
+    /**
+     * Active provider, or {@code null} before economy enables or after it
+     * disables. Exposed so multi-currency features can bind a currency to the
+     * same selected backend without duplicating provider selection logic.
+     */
+    public MoneyProvider provider() {
+        return active.get();
+    }
+
     @Override
     public String id() {
         MoneyProvider provider = active.get();

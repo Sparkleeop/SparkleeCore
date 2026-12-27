@@ -29,6 +29,7 @@ public final class FakePlayer {
     private final String name;
     private final List<String> permissions = new ArrayList<>();
     private final List<Component> messages = Collections.synchronizedList(new ArrayList<>());
+    private final List<Component> actionBars = Collections.synchronizedList(new ArrayList<>());
     private final List<Location> teleports = Collections.synchronizedList(new ArrayList<>());
     private final ItemStack[] storage = new ItemStack[36];
     private final List<Inventory> openedInventories = Collections.synchronizedList(new ArrayList<>());
@@ -86,6 +87,10 @@ public final class FakePlayer {
                     }
                     case "sendMessage" -> {
                         capture(messages, args);
+                        yield null;
+                    }
+                    case "sendActionBar" -> {
+                        capture(actionBars, args);
                         yield null;
                     }
                     case "getUniqueId" -> id;
@@ -245,6 +250,18 @@ public final class FakePlayer {
                 out.add(PlainTextComponentSerializer.plainText().serialize(component));
             }
             messages.clear();
+            return out;
+        }
+    }
+
+    /** Plain text of action-bar messages sent to this player, clearing the recorded list. */
+    public List<String> takeActionBars() {
+        synchronized (actionBars) {
+            List<String> out = new ArrayList<>();
+            for (Component component : actionBars) {
+                out.add(PlainTextComponentSerializer.plainText().serialize(component));
+            }
+            actionBars.clear();
             return out;
         }
     }

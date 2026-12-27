@@ -1,11 +1,14 @@
 package dev.sparklee.core.module.modules.auctionhouse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -114,5 +117,238 @@ class AuctionHouseConfigTest {
                 () -> new AuctionHouseConfig(100, 10, 2, 0, 0));
         assertThrows(IllegalArgumentException.class,
                 () -> new AuctionHouseConfig(Double.NaN, 10, 2, 0, 48));
+    }
+
+
+    // ---- v2 sections ------------------------------------------------------
+
+    @Test
+    void v2DefaultsAreAppendedCommentedAndDisabledWebhookIsSafe() throws Exception {
+        Path file = dataFolder.resolve("v2-defaults/features/auctionhouse.yml");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "enabled: true\n");
+
+        AuctionHouseConfig config = AuctionHouseConfig.loadOrCreate(file);
+
+        assertEquals("money", config.defaultCurrency());
+        assertNotNull(config.enabledCurrency("money"));
+        assertEquals(0.0, config.taxPercent());
+        assertEquals(0, config.globalMaxListings());
+        assertTrue(config.categoriesEnabled());
+        assertTrue(config.categories().containsKey("all"));
+        assertTrue(config.categories().containsKey("weapons"));
+        assertTrue(config.blacklist().enabled());
+        assertTrue(config.blacklist().materials().contains("BEDROCK"));
+        assertFalse(config.webhook().enabled());
+        assertEquals("", config.webhook().url());
+        assertTrue(config.announcements().actionBarEnabled());
+        assertEquals(5, config.announcements().throttleSeconds());
+        assertTrue(config.formatting().abbreviateNumbers());
+        assertEquals(1_000_000.0, config.formatting().abbreviateThreshold(), 1e-9);
+        assertEquals(60, config.sync().sweepSeconds());
+        assertEquals(15, config.sync().pollSeconds());
+        assertEquals(120, config.sync().leaseSeconds());
+        assertTrue(config.guiIcons().containsKey("currency"));
+
+        String text = Files.readString(file);
+        assertTrue(text.contains("currencies:\n  money:"), text);
+        assertTrue(text.contains("webhooks:\n  discord:\n    enabled: false"), text);
+        assertTrue(text.contains("blacklist:\n  enabled: true"), text);
+        assertTrue(text.contains("categories:\n  enabled: true"), text);
+        assertTrue(text.contains("gui:\n  icons:"), text);
+        assertTrue(text.contains("sync:\n  sweep-seconds: 60"), text);
+        assertEquals(text, Files.readString(file));
+        AuctionHouseConfig.loadOrCreate(file);
+        assertEquals(text, Files.readString(file));
+    }
+
+    @Test
+    void multiCurrencyConfigReadsPerCurrencyRulesAndExplicitCategories() throws Exception {
+        Path file = dataFolder.resolve("multi.yml");
+        Files.writeString(file, """
+                max-price: 1000000
+                max-listings-per-player: 2
+                listing-fee-percent: 1.0
+                listing-fee-flat: 0.5
+                duration-hours: 24
+                tax-percent: 2.0
+                global-max-listings: 250
+                listing-limits:
+                  vip: 4
+                  legend: 9
+                default-currency: gems
+                currencies:
+                  money:
+                    enabled: true
+                    backend: shared
+                    display-name: Coins
+                    symbol: "$"
+                    decimals: 2
+                    max-price: 500000
+                    duration-hours: 12
+                    listing-fee-percent: 3.0
+                    listing-fee-flat: 1.0
+                    tax-percent: 5.0
+                  gems:
+                    enabled: true
+                    backend: sparklee
+                    display-name: Gems
+                    symbol: "GEM "
+                    decimals: 0
+                    max-price: 9000
+                    duration-hours: 6
+                    listing-fee-percent: 0.0
+                    listing-fee-flat: 2.0
+                    tax-percent: 10.0
+                    starting-balance: 500.0
+                  old:
+                    enabled: false
+                    backend: placeholder
+                categories:
+                  enabled: true
+                  list:
+                    all:
+                      display-name: Everything
+                    blocks:
+                      display-name: Building
+                      materials: [STONE, OAK_PLANKS]
+                      icon: BRICKS
+                blacklist:
+                  enabled: true
+                  materials: [BEDROCK, COMMAND_BLOCK]
+                  name-contains: [admin]
+                  lore-contains: [soulbound]
+                  enchantments: [sharpness]
+                  nbt-keys: [customTag]
+                  block-container-contents: true
+                  check-container-contents: false
+                webhooks:
+                  discord:
+                    enabled: true
+                    url: "https://example.invalid/api/webhooks/123/secret"
+                    new-listing: false
+                    purchase: true
+                    username: "Server AH"
+                    avatar-url: "https://example.invalid/avatar.png"
+                    timeout-seconds: 9
+                announcements:
+                  action-bar:
+                    enabled: false
+                    throttle-seconds: 12
+                formatting:
+                  abbreviate-numbers: false
+                  abbreviate-threshold: 5000.0
+                sync:
+                  sweep-seconds: 30
+                  poll-seconds: 7
+                  pending-recovery-seconds: 22
+                  lease-seconds: 45
+                """);
+
+        AuctionHouseConfig config = AuctionHouseConfig.loadOrCreate(file);
+
+        assertEquals("gems", config.defaultCurrency());
+        assertEquals(2, config.enabledCurrencies().size());
+        assertEquals("money", config.enabledCurrency("money").id());
+        assertTrue(config.enabledCurrencies().stream().noneMatch(c -> c.id().equals("old")));
+        CurrencySettings gems = config.enabledCurrency("gems");
+        assertEquals(0, gems.decimals());
+        assertEquals(9000.0, gems.maxPrice(), 1e-9);
+        assertEquals(6, gems.durationHours());
+        assertEquals(2.0, gems.feeFor(100.0), 1e-9);
+        assertEquals(10.0, gems.taxFor(100.0), 1e-9);
+        assertEquals(500.0, gems.startingBalance(), 1e-9);
+        CurrencySettings money = config.enabledCurrency("money");
+        assertEquals(4.0, money.feeFor(100.0), 1e-9); // 1.0 flat + 3.0 percent
+        assertEquals(5.0, money.taxFor(100.0), 1e-9);
+        assertEquals(500000.0, money.maxPrice(), 1e-9);
+        assertEquals(12, money.durationHours());
+
+        assertEquals(250, config.globalMaxListings());
+        assertEquals(9, config.listingLimitFor(p -> p.equals("sparklee.auctionhouse.limit.legend")));
+        assertEquals(4, config.listingLimitFor(p -> p.equals("sparklee.auctionhouse.limit.vip")));
+        assertEquals(2, config.listingLimitFor(p -> false));
+
+        // Explicit list replaces defaults except 'all', which always stays.
+        assertTrue(config.categories().containsKey("all"));
+        assertEquals("Everything", config.categories().get("all").displayName());
+        assertTrue(config.categories().containsKey("blocks"));
+        assertEquals(java.util.List.of("STONE", "OAK_PLANKS"), config.categories().get("blocks").materials());
+        assertFalse(config.categories().containsKey("weapons"));
+        assertFalse(config.categories().containsKey("food"));
+
+        assertTrue(config.blacklist().nameContains().contains("admin"));
+        assertTrue(config.blacklist().blockContainerContents());
+        assertFalse(config.blacklist().checkContainerContents());
+
+        assertTrue(config.webhook().enabled());
+        assertFalse(config.webhook().notifyListings());
+        assertTrue(config.webhook().notifyPurchases());
+        assertEquals("Server AH", config.webhook().username());
+        assertEquals(9, config.webhook().timeoutSeconds());
+
+        assertFalse(config.announcements().actionBarEnabled());
+        assertEquals(12, config.announcements().throttleSeconds());
+        assertFalse(config.formatting().abbreviateNumbers());
+        assertEquals(30, config.sync().sweepSeconds());
+        assertEquals(7, config.sync().pollSeconds());
+        assertEquals(22, config.sync().pendingRecoverySeconds());
+        assertEquals(45, config.sync().leaseSeconds());
+    }
+
+    @Test
+    void invalidV2ValuesAreRejectedWithoutRewritingTheFile() throws Exception {
+        Path file = dataFolder.resolve("bad-v2.yml");
+        String[] badConfigs = {
+            "webhooks:\n  discord:\n    enabled: true\n    url: \"\"\n",
+            "webhooks:\n  discord:\n    enabled: true\n    url: \"ftp://example.invalid/hook\"\n",
+            "webhooks:\n  discord:\n    enabled: false\n    timeout-seconds: 0\n",
+            "sync:\n  sweep-seconds: 0\n",
+            "sync:\n  lease-seconds: 2\n",
+            "announcements:\n  action-bar:\n    throttle-seconds: -1\n",
+            "formatting:\n  abbreviate-threshold: 0\n",
+            "categories:\n  enabled: not-a-boolean\n",
+            "blacklist:\n  enabled: maybe\n",
+            "currencies:\n  Bad Id:\n    backend: shared\n",
+            "currencies:\n  money:\n    backend: unknown\n",
+            "currencies:\n  money:\n    decimals: 9\n",
+            "currencies:\n  money:\n    tax-percent: 101\n",
+            "currencies:\n  money:\n    max-price: 0\n",
+            "currencies:\n  money:\n    duration-hours: 0\n",
+            "listing-limits:\n  bad permission!: 2\n",
+            "listing-limits:\n  vip: 0\n",
+            "default-currency: missing\ncurrencies:\n  money:\n    backend: shared\n",
+            "default-currency: 5\n"
+        };
+        for (String content : badConfigs) {
+            Files.writeString(file, content);
+            assertThrows(IllegalArgumentException.class, () -> AuctionHouseConfig.loadOrCreate(file), content);
+            assertEquals(content, Files.readString(file), "invalid config must not be rewritten: " + content);
+        }
+    }
+
+    @Test
+    void formattingAndPricesUsePerCurrencyDecimalsAndAbbreviation() {
+        CurrencySettings coins = new CurrencySettings("coins", true, "shared", "Coins", "C", 2,
+                1000, 1, 1.0, 0, 5.0, 0);
+        CurrencySettings tokens = new CurrencySettings("tokens", true, "sparklee", "Tokens", "T", 0,
+                1000, 1, 0, 0, 0, 0);
+        FormattingSettings compact = new FormattingSettings(true, 1000.0);
+        assertEquals("C1234.50", MoneyFormatter.format(1234.5, coins, null, new FormattingSettings(false, 1000), false));
+        assertEquals("T1235", MoneyFormatter.format(1234.5, tokens, null, new FormattingSettings(false, 1000), false));
+        assertEquals("C1.23k", MoneyFormatter.format(1234.5, coins, null, compact, false));
+        assertEquals("1.5m", MoneyFormatter.compact(1_500_000));
+        assertEquals("2b", MoneyFormatter.compact(2_000_000_000));
+        assertEquals("1t", MoneyFormatter.compact(1_000_000_000_000.0));
+        assertEquals(1.005, coins.feeFor(100.5), 1e-9);
+        assertEquals(5.0, coins.taxFor(100), 1e-9);
+        assertEquals(java.util.Map.of("money", 1), Map.of("money", 1));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new CurrencySettings("x", true, "shared", "X", "", -1, 10, 1, 0, 0, 0, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new CurrencySettings("x", true, "shared", "X", "", 2, 10, 1, 0, 0, 0, -1));
+        assertThrows(IllegalArgumentException.class,
+                () -> new CurrencySettings("", true, "shared", "X", "", 2, 10, 1, 0, 0, 0, 0));
     }
 }

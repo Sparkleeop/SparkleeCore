@@ -1,0 +1,142 @@
+# Auction House
+
+SparkleeCore's built-in `auctionhouse` module provides a direct-buyout auction
+house for Paper and Folia. It is disabled/enabled like every other built-in
+feature and stores all state in the shared database service.
+
+## Enable
+
+1. Enable and configure the `economy` feature first. The auction house needs an
+   active economy provider for its default `shared` currency (SparkleeEconomy
+   on all platforms, or Vault on Paper / VaultUnlocked on Folia when that
+   provider is selected).
+2. Enable `auctionhouse`. On first start the module appends every new setting
+   with defaults/comments to `features/auctionhouse.yml` and bundled messages
+   to `lang/auctionhouse/<locale>.yml`.
+
+Existing v1 keys (`max-price`, `max-listings-per-player`,
+`listing-fee-percent`, `listing-fee-flat`, `duration-hours`) keep their names,
+defaults and behaviour. Existing `sparklee_auctionhouse_*` tables are upgraded
+in place: new listing columns are added with safe defaults (`currency_id =
+money`, `tax = 0`, `category = other`) and existing listings, claims and
+payouts remain usable.
+
+## Commands and permissions
+
+The main command is `/auctionhouse`, alias `/ah`.
+
+| Command | Permission | What it does |
+| --- | --- | --- |
+| `/ah` or `/ah browse` | `sparklee.auctionhouse.use` | Open the paginated browse GUI |
+| `/ah sell <price> [currency]` | `sparklee.auctionhouse.use` | List the item in your main hand; prices accept `100k`, `1.5m`, `1b` |
+| `/ah claims` | `sparklee.auctionhouse.use` | Deliver waiting item claims, queued payments and notifications |
+| `/ah search [text]` | `sparklee.auctionhouse.use` | Browse with a smart search, or open the chat search prompt |
+| `/ah sort <newest\|oldest\|price_low\|price_high\|rarity>` | `sparklee.auctionhouse.use` | Browse with the chosen sort |
+| `/ah category <id>` | `sparklee.auctionhouse.use` | Browse a configured category |
+| `/ah currency <id\|all>` | `sparklee.auctionhouse.use` | Filter browse by currency |
+| `/ah myitems` | `sparklee.auctionhouse.use` | Cancel/manage your active listings |
+| `/ah stats` | `sparklee.auctionhouse.stats` | Per-player stats by currency |
+| `/ah history` | `sparklee.auctionhouse.history` | Sold history where you were seller or buyer |
+| `/ah logs` | `sparklee.auctionhouse.logs` | Your action log; staff with `sparklee.auctionhouse.admin` see all |
+| `/ah archive` | `sparklee.auctionhouse.admin` | Deleted/expired snapshots with recovery |
+| `/ah admin [list\|cancel <id>\|delete <id>]` | `sparklee.auctionhouse.admin` | Staff listing tools |
+| `/ah recover <id>` | `sparklee.auctionhouse.admin` | Recover an archived/deleted/sold item into the owner's claims |
+
+Listing limits are permission based: the base limit is
+`max-listings-per-player`; any permission
+`sparklee.auctionhouse.limit.<name>` listed under `listing-limits` can raise a
+player's effective limit. `global-max-listings` caps active listings server
+wide (`0` disables the global cap).
+
+## GUI
+
+- **Browse**: listings with price/currency/seller/time, previous/next page,
+  category selector, sort selector, currency filter, claims, "my items" and
+  a "more" menu.
+- **Purchase/cancel confirmation**: buy and cancel happen on a confirmation
+  screen, never from a single raw click.
+- **More/search**: chat, virtual sign and anvil search; stats, history, logs,
+  archive/admin and sell prompts. Search matches seller name, material, item
+  display name, lore and enchantments. Category and currency filters combine
+  with search and sort.
+- **My items / claims / stats / history / logs / archive / admin**: dedicated
+  screens rendered from menu state. Archive/admin entries can be recovered.
+- **Container preview**: right-clicking a listing with shulker/container
+  contents opens a read-only preview inventory.
+- **Configurable icons**: every icon under `gui.icons` can be a vanilla
+  material string or a map with `material`, `material` + `texture` (base64
+  skin texture) or `material` + `owner` (player name). Player-head skins are
+  applied through the profile API without any resource pack.
+
+## Currencies, fees and taxes
+
+`currencies` defines enabled currencies. Each currency has its own `backend`,
+`display-name`, `symbol`, `decimals`, `max-price`, `duration-hours`,
+`listing-fee-percent`, `listing-fee-flat`, `tax-percent` and
+`starting-balance` (for the built-in ledger). `default-currency` selects the
+first currency shown and the fallback for rows created by v1.
+
+| Backend | Behaviour |
+| --- | --- |
+| `shared` | Uses the active economy provider (`sparklee` or the selected Vault provider). |
+| `sparklee` | Built-in atomic database wallet per `(uuid, currency_id)` in `sparklee_economy_currencies`. Withdrawals are conditional and can never go negative. |
+| `vault` / `vaultunlocked` | Available only when that exact provider is active. |
+| `placeholder` | Reported **unavailable** with a clear reason: PlaceholderAPI exposes read-only placeholders and has no atomic debit/credit API. |
+
+A currency that is configured but unavailable stays visible with its reason
+and cannot be used for a purchase or listing. Listing fees are charged in the
+listing's currency before the item leaves the hand. Sale tax is deducted from
+the seller's proceeds. Failed deliveries refund the buyer (immediately or via
+a queued payout) and restore the listing.
+
+## Safety, persistence and multi-server sync
+
+- **Atomic purchase**: a conditional `ACTIVE -> RESERVED -> PAID -> SOLD`
+  state machine and conditional claim updates decide purchase and cancellation
+  races in the database.
+- **No lost items on failed delivery**: an item that cannot fit is not
+  charged/delivered; a failed delivery refunds and restores the listing.
+  Cancelled/expired/broken listings create a claim plus a recovery snapshot.
+- **Queued payouts**: seller proceeds, fee refunds and buyer refunds stay in
+  `sparklee_auctionhouse_payouts` if a deposit fails and are paid on the next
+  sweep/claims. They are per-currency.
+- **Leased claims/payouts**: each row is leased with a single conditional
+  update before inventory/economy work, so two servers sharing MySQL/MariaDB
+  cannot deliver the same row concurrently. Delivered claims also remove their
+  recovery snapshots so they cannot be recovered a second time.
+- **Shared database polling**: SQLite is the default single-server store;
+  MySQL/MariaDB uses the existing database service. On a shared database,
+  `sync.poll-seconds` sweeps leases, stale in-flight rows, expiry, claim
+  reconciliation and online deliveries; `sync.lease-seconds` controls orphan
+  recovery. On SQLite `sync.sweep-seconds` drives expiry/reconciliation.
+- **Notifications**: purchase, expiry, deletion and recovery notifications
+  are queued in `sparklee_auctionhouse_notifications` and delivered on the
+  player's next `/ah claims`, join or sweep.
+
+Schema version metadata lives in `sparklee_auctionhouse_schema` (version `2`).
+New tables: `sparklee_auctionhouse_archive`, `sparklee_auctionhouse_logs`,
+`sparklee_auctionhouse_stats`, `sparklee_auctionhouse_notifications`.
+
+## Webhooks, announcements and formatting
+
+- Discord webhook posts for new listings and purchases are **off by default**
+  and run asynchronously through the scheduler's async pool. The webhook URL
+  is kept in memory only and is never logged; HTTP failures log the status
+  code/exception type without the URL.
+- Action-bar announcements are throttled (global interval) and are sent in a
+  global scheduler task, safe on Paper and Folia. Disable
+  `announcements.action-bar.enabled` or set a longer `throttle-seconds`.
+- `formatting.abbreviate-numbers` renders large amounts as `k/m/b/t` above
+  `abbreviate-threshold`; validation/limits use exact amounts.
+
+## Deliberate scope limits
+
+- Redis/RabbitMQ/proxy plugin messaging is not included; shared-DB leases and
+  polling provide multi-server consistency.
+- Third-party auction data importers are not included.
+- PlaceholderAPI-backed currencies are shown as unavailable because they
+  cannot guarantee atomic debit/credit.
+- Real in-game client GUI interaction (chat/sign/anvil input, inventory
+  clicking) is exercised by unit tests with fake players and verified on a
+  real Paper/Folia server only via startup/module/economy-failure smoke; it is
+  not driven by a live game client in CI.

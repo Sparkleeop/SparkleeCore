@@ -164,9 +164,13 @@ may call it from scheduler tasks.
   defaults appended on load. Console `/homes` keeps the plain text reply.
 - `chatformat` (`features/chatformat.yml`): formats player chat through Paper's `AsyncChatEvent` on Paper and Folia using the shared text service. Supports MiniMessage, legacy `&`/`§` codes, `&#RRGGBB` hex, optional PlaceholderAPI placeholders, an optional ordered `permission-formats` list, and `<player>`, `<display_name>`, `<world>`, `<message>`; the message itself is always inserted as plain text.
 - `auctionhouse` (`/ah`, `/auctionhouse`): direct-buyout listings held in the
-  shared database, with fees, expiry item claims, queued payouts and a
-  paginated GUI. Needs the `economy` module enabled; settings live in
-  `features/auctionhouse.yml`.
+  shared database, with multi-currency wallets, per-currency fees/taxes,
+  configurable categories and search/sort, listing limits, blacklist rules,
+  expiry item claims, queued payouts, container previews, per-player
+  stats/history/logs, admin cancel/delete/recovery, optional Discord webhooks
+  and throttled announcements. Needs the `economy` module enabled; settings
+  live in `features/auctionhouse.yml`. See `docs/auctionhouse.md` for commands,
+  currency backends, migration and multi-server behaviour.
 - `kits` (`/kits`, `/kit <name>`, `/kit list`, `/kit reset <player> <kit>`): a
   chest menu and direct command for item kits with per-kit permissions,
   cooldowns, one-time claims and optional console commands. Claim state is
