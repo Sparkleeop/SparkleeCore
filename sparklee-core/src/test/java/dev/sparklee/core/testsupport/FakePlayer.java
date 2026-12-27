@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -38,6 +39,8 @@ public final class FakePlayer {
     private Location location;
     private int closedInventoryCount;
     private ItemStack mainHand;
+    private ItemStack cursor;
+    private GameMode gameMode = GameMode.SURVIVAL;
     private CompletableFuture<Boolean> teleportResult = CompletableFuture.completedFuture(true);
 
     public FakePlayer(String name) {
@@ -46,6 +49,11 @@ public final class FakePlayer {
                 PlayerInventory.class.getClassLoader(),
                 new Class<?>[] {PlayerInventory.class},
                 (proxy, method, args) -> switch (method.getName()) {
+                    case "getItemOnCursor" -> cursor;
+                    case "setItemOnCursor" -> {
+                        cursor = args == null || args.length == 0 ? null : (ItemStack) args[0];
+                        yield null;
+                    }
                     case "getItemInMainHand" -> mainHand;
                     case "setItemInMainHand" -> {
                         mainHand = args == null || args.length == 0 ? null : (ItemStack) args[0];
@@ -94,9 +102,15 @@ public final class FakePlayer {
                         yield null;
                     }
                     case "getUniqueId" -> id;
+                    case "getItemOnCursor" -> cursor;
+                    case "setItemOnCursor" -> {
+                        cursor = args == null || args.length == 0 ? null : (ItemStack) args[0];
+                        yield null;
+                    }
                     case "getName" -> this.name;
                     case "getLocation" -> location == null ? null : location.clone();
                     case "getWorld" -> location == null ? null : location.getWorld();
+                    case "getGameMode" -> gameMode;
                     case "teleportAsync" -> {
                         if (args != null && args.length > 0 && args[0] instanceof Location target) {
                             teleports.add(target);
@@ -156,6 +170,25 @@ public final class FakePlayer {
         return this;
     }
 
+    /** Cursor item used by the sell GUI tests. */
+    public ItemStack cursor() {
+        return cursor;
+    }
+
+    public FakePlayer cursor(ItemStack item) {
+        this.cursor = item;
+        return this;
+    }
+
+    public GameMode gameMode() {
+        return gameMode;
+    }
+
+    public FakePlayer gameMode(GameMode mode) {
+        this.gameMode = mode == null ? GameMode.SURVIVAL : mode;
+        return this;
+    }
+
     /** Direct storage slots, for assertions and setup. */
     public ItemStack[] storage() {
         return storage;
@@ -163,6 +196,8 @@ public final class FakePlayer {
 
     public void clearInventory() {
         Arrays.fill(storage, null);
+        mainHand = null;
+        cursor = null;
     }
 
     /** Fills every storage slot with a copy of {@code template}, leaving no room. */

@@ -114,6 +114,23 @@ commands:
     description: Claim a kit directly, list kits, or reset a player's claim as an admin.
     usage: /kit <name> | /kit list | /kit reset <player> <kit>
     permission: sparklee.kits.use
+  shop:
+    description: Open a configured shop, check prices, or manage the shop module.
+    usage: /shop [shop-id|player [shop-id]|help|reload|worth|check|checkmodifiers|addmodifier|resetmodifier]
+    aliases: [shops, shopgui]
+    permission: sparklee.shop.use
+  sell:
+    description: Sell the held item stack or every sellable item in your inventory.
+    usage: /sell hand [quantity|all] | /sell handall | /sell all
+    permission: sparklee.shop.sell
+  sellgui:
+    description: Open the sell GUI storage and sell items in bulk.
+    usage: /sellgui
+    permission: sparklee.shop.sellgui
+  worth:
+    description: Show the sell value of your held item or inventory.
+    usage: /worth [hand]
+    permission: sparklee.shop.worth
 permissions:
   sparklee.status:
     description: Allows viewing SparkleeCore status.
@@ -168,4 +185,31 @@ permissions:
     default: true
   sparklee.auctionhouse.admin:
     description: Allows staff listing cancel/delete/recovery and the global action log.
+    default: op
+  sparklee.shop.use:
+    description: Allows opening shops with /shop and trading in shop menus.
+    default: true
+  sparklee.shop.sell:
+    description: Allows using /sell hand, /sell handall and /sell all.
+    default: true
+  sparklee.shop.sellgui:
+    description: Allows opening the /sellgui storage menu.
+    default: true
+  sparklee.shop.worth:
+    description: Allows using /worth, /worth hand and /shop worth.
+    default: true
+  sparklee.shop.check:
+    description: Allows using /shop check to inspect held item prices.
+    default: true
+  sparklee.shop.others:
+    description: Allows opening a shop for another player with /shop <player> [shop-id].
+    default: op
+  sparklee.shop.reload:
+    description: Allows /shop reload (config, language and shop files).
+    default: op
+  sparklee.shop.modifiers:
+    description: Allows /shop addmodifier, /shop resetmodifier and /shop checkmodifiers.
+    default: op
+  sparklee.shop.bypass:
+    description: Ignores shop disabled-worlds and disabled-gamemodes restrictions.
     default: op
